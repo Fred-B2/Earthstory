@@ -10,6 +10,7 @@ import {
   bouffees, points, etoiles, plancton, halo, planete, rider, groupe, tube, feuille, sculpter, cap, ell,
 } from './kit.js';
 import { deuxFaces, detailler } from './matiere.js';
+import { choc } from './theia.js';
 import { hominine } from './humains.js';
 import { bati, feuillage, sapin } from './batir.js';
 
@@ -72,25 +73,7 @@ S.terreFondue = () => {
   return { g: groupe(p, orb, met, ...M.map((m) => m.l), halo('#ff5a1c', 5.2, 0.4), etoiles(350)), R: 2.45, tangage: 0.2, fixe: 3.8, maj };
 };
 
-S.lune = () => {
-  const T = planete('fondue', 1.25, { air: '#ff7a3c', aire: 0.6 }), th = planete('roche', 0.62, { air: '#ffb27a', aire: 0.3 }), L = planete('roche', 0.42, { air: '#fff', aire: 0.05 });
-  const ec = halo('#ffe2b0', 6, 0), n = 420;
-  const D = Array.from({ length: n }, () => { const f = alea(-1.1, 1.1) + 0.2, r = 1.75 + alea() ** 1.4 * 1.55; return { f, r, y: alea(-1, 1) ** 3 * 0.35, k: alea(0.012, 0.07), v: alea(0.8, 1.15) }; });
-  const deb = cailloux(n, () => {}, '#b97a5a'), braise = deb.material; braise.emissive = new THREE.Color('#ff5a1c');
-  const G = groupe(T, th, L, deb, ec, etoiles(450)), im = new THREE.Vector3(1.02, 0.62, 0.35);
-  const maj = (t) => {
-    const k = t % 18; T.userData.maj(t); T.rotation.y = t * 0.12;
-    const a = Math.min(k / 3.2, 1); th.visible = k < 3.45;
-    th.position.set(4.6 - (4.6 - im.x) * a, 2.2 - (2.2 - im.y) * a, 0.35); th.scale.setScalar(1 - lisse(3.1, 3.45, k)); th.rotation.y = t * 0.5;
-    ec.position.copy(im); ec.force.value = 2.2 * lisse(2.95, 3.25, k) * (1 - lisse(3.3, 5.6, k));
-    braise.emissiveIntensity = 1.6 * (1 - lisse(3.6, 8.5, k));
-    const e = lisse(3.1, 5.2, k), c = lisse(8, 14, k), fL = 1.0 + (k - 3) * 0.24, pL = [Math.cos(fL) * 2.55, 0.18 * Math.sin(fL), -Math.sin(fL) * 2.55];
-    deb.visible = k > 3.1;
-    deb.placer((x, i) => { const d = D[i], f = d.f + (k - 3) * 0.62 * d.v / Math.sqrt(d.r / 2) + (k - 3) * 0.06 * i / n; const P = [Math.cos(f) * d.r, d.y, -Math.sin(f) * d.r], q = lisse(i / n * 0.55, i / n * 0.55 + 0.45, c); x.position.set(...P.map((v, j) => im.getComponent(j) + (v - im.getComponent(j)) * e).map((v, j) => v + (pL[j] - v) * q)); x.scale.setScalar(d.k * (q > 0.97 ? 0.001 : 1)); x.rotation.set(f * 4, f * 3, 0); });
-    L.visible = c > 0.05; L.position.set(...pL); L.scale.setScalar(0.25 + 0.75 * lisse(0.05, 0.95, c)); L.rotation.y = -fL;
-  };
-  return { g: G, R: 2.7, tangage: 0.32, fixe: 6.5, maj };
-};
+S.lune = choc;
 
 const planeteScene = (genre, o = {}, extra = []) => () => {
   const p = planete(genre, 1.9, o), g = groupe(p, ...extra.map((f) => f()), etoiles(o.nb ?? 420));

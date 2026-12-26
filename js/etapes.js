@@ -49,8 +49,8 @@ export const ETAPES = [
   },
   {
     id: 'lune', chapitre: 'terre', t: 4.51 * Ga, date: "4,51 milliards d'années", titre: 'La Lune naît d\'un choc',
-    texte: "Théia, un corps de la taille de Mars, percute la Terre. Les débris projetés en orbite se rassemblent et forment la Lune. Elle stabilise depuis l'inclinaison de notre planète et rythme les marées.",
-    note: "C'est le scénario le plus admis. La date reste débattue, à quelques dizaines de millions d'années près.",
+    texte: "Théia, une planète de la taille de Mars, heurte la jeune Terre de biais. Elle fond et se mêle à elle. Les débris projetés en orbite se rassemblent et forment la Lune. Elle stabilise depuis l'inclinaison de notre planète et rythme les marées.",
+    note: "C'est le scénario le plus admis. La date et la durée restent débattues : la Lune a pu se former en quelques heures ou en bien plus de temps.",
     source: ['UCLA, âge de la Lune', 'https://newsroom.ucla.edu/releases/the-moon-is-older-than-scientists-thought-ucla-led-research-team-reports'],
     ciel: ['#33333d', '#17171d'], encre: '#f3f1ec', scene: 'lune',
   },

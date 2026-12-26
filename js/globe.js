@@ -1,6 +1,6 @@
 // Le globe des continents : des plaques en relief qui glissent d'une époque à l'autre.
 import S, { sph } from './scenes.js';
-import { THREE, TAU, lisse, bruit, mat, maille, groupe } from './kit.js';
+import { THREE, TAU, lisse, bruit, mat, maille, groupe, etiquette } from './kit.js';
 
 const RAYON = 1.9, EPAIS = 0.05;
 // Afrique, Europe, Asie, Amérique du Nord, Amérique du Sud, Australie, Antarctique, Inde, Arabie
@@ -9,17 +9,6 @@ const TEINTES = ['#f0ae35', '#e2502c', '#8fb84a', '#f3e6c4', '#dd7f9d', '#8d6cc0
 const lire = (x, T) => { const s = atob(x), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new T(b.buffer); };
 // Les données ont le nord en z ; ici le nord est en y et le méridien de Greenwich face à la caméra.
 const versTrois = (a, i) => [a[i + 1] / 32767, a[i + 2] / 32767, a[i] / 32767];
-
-function etiquette(texte, petite) {
-  const c = document.createElement('canvas'), x = c.getContext('2d'), police = '700 42px "Familjen Grotesk", sans-serif';
-  x.font = police; c.width = Math.ceil(x.measureText(texte).width) + 44; c.height = 72;
-  x.font = police; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.lineWidth = 9; x.lineJoin = 'round'; x.strokeStyle = 'rgba(255,250,238,.88)'; x.strokeText(texte, c.width / 2, 38); x.fillStyle = '#1b2a33';
-  x.fillText(texte, c.width / 2, 38);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })), k = petite ? 0.0031 : 0.0046;
-  s.scale.set(c.width * k, c.height * k, 1); s.renderOrder = 2; return s;
-}
 
 function plaques(D) {
   const V = lire(D.sommets, Int16Array), G = lire(D.g, Uint16Array), I = new Uint16Array(lire(D.tri, Uint16Array)), n = G.length;

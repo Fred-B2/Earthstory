@@ -189,11 +189,16 @@ export function halo(c, taille, force = 1) {
   return x;
 }
 
-const BRUIT_GLSL = `
+export const BRUIT_GLSL = `
 float h(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }`;
+
+// Couleur de la roche selon sa chaleur h (0 = froide, 1 = tout juste fondue) ; q est un bruit qui dessine les plaques refroidies.
+export const BRAISE_GLSL = `
+vec3 braise(float h, float q){ float k = clamp(h*1.05 + .02 - (q-.42)*mix(2.6, 1.5, h), 0., 1.);
+ vec3 c = mix(vec3(.03,.008,.006), vec3(.5,.05,.01), smoothstep(.05,.4,k)); c = mix(c, vec3(.95,.3,.05), smoothstep(.35,.72,k)); return mix(c, vec3(1.,.66,.26), smoothstep(.7,1.,k)); }`;
 
 const SURFACES = {
   fondue: 'float r = abs(fbm(p*2.6+uT*.03)-.5)*2.; float g = 1.-smoothstep(.0,.22,r); float q = fbm(p*5.); c = mix(vec3(.05,.018,.015), vec3(.2,.06,.04), q); e = mix(vec3(.75,.07,.01), vec3(1.,.55,.12), g)*(pow(g,1.5)*1.25 + .1*q);',
@@ -208,22 +213,22 @@ const SURFACES = {
 };
 
 export function planete(genre, r = 1.6, { soleil = [4, 2.4, 4], air = '#8fd0ff', aire = 0.9, carte } = {}) {
-  const u = { uT: { value: 0 }, uL: { value: new THREE.Vector3(...soleil).normalize() }, uA: { value: new THREE.Color(air) }, uAir: { value: aire }, uM: { value: carte || null } };
+  const u = { uT: { value: 0 }, uL: { value: new THREE.Vector3(...soleil).normalize() }, uA: { value: new THREE.Color(air) }, uAir: { value: aire }, uM: { value: carte || null }, uH: { value: 0 } };
   const m = new THREE.ShaderMaterial({
     uniforms: u,
     vertexShader: 'varying vec3 vP, vN, vV; void main(){ vP = normalize(position); vec4 w = modelMatrix*vec4(position,1.); vN = normalize(mat3(modelMatrix)*normal); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying vec3 vP, vN, vV; uniform float uT, uAir; uniform vec3 uL, uA; uniform sampler2D uM; ${BRUIT_GLSL}
+    fragmentShader: `varying vec3 vP, vN, vV; uniform float uT, uAir, uH; uniform vec3 uL, uA; uniform sampler2D uM; ${BRUIT_GLSL} ${BRAISE_GLSL}
       void main(){ vec3 p = vP, c = vec3(.5), e = vec3(0.); float sp = 0., nu = 0., nuit = 0.; ${SURFACES[genre]}
       vec3 N = normalize(vN), V = normalize(vV); float l = dot(N,uL), j = smoothstep(-.12,.45,l);
       c = mix(c, vec3(.95), nu); vec3 o = c*(j*1.12+.035); o += sp*(1.-nu)*pow(max(0.,dot(N,normalize(uL+V))),60.)*.5*j;
-      float b = 1.-max(0.,dot(N,V)); o += uA*pow(b,3.)*uAir*(.15+.85*smoothstep(-.3,.4,l)); o += e*(1. - .35*b);
+      float b = 1.-max(0.,dot(N,V)); o += uA*pow(b,3.)*uAir*(.15+.85*smoothstep(-.3,.4,l)); o += e*(1. - .35*b); if (uH > 0.) o = mix(o, o*.3 + braise(uH, fbm(p*3.4)), smoothstep(0., .25, uH));
       o += vec3(1.,.72,.34)*nuit*1.5*(1.-smoothstep(-.1,.16,l))*(1.-nu*.6);
       gl_FragColor = vec4(o,0.); // transparence nulle : signale au développement une couleur déjà finie
       #include <colorspace_fragment>
       }`,
   });
   const x = new THREE.Mesh(new THREE.SphereGeometry(r, 72, 48), m);
-  x.userData.maj = (t) => { u.uT.value = t; };
+  x.userData.maj = (t) => { u.uT.value = t; }; x.chaleur = u.uH;
   return x;
 }
 
@@ -236,4 +241,16 @@ export function feuille(L = 1, l = 0.35, bombe = 0.2, nx = 8, ny = 12) {
   for (let i = 0; i < P.count; i++) { const v = P.getY(i) + 0.5, u = P.getX(i) * 2, w = l * Math.sin(Math.PI * Math.pow(v, 0.75)) ** 0.8; P.setXYZ(i, u * w, v * L, bombe * (u * u * w - Math.sin(v * Math.PI) * 0.6)); }
   g.computeVertexNormals();
   return g;
+}
+
+// Un nom flottant, toujours face à la caméra.
+export function etiquette(texte, petite, { encre = '#1b2a33', bord = 'rgba(255,250,238,.88)' } = {}) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), police = '700 42px "Familjen Grotesk", sans-serif';
+  x.font = police; c.width = Math.ceil(x.measureText(texte).width) + 44; c.height = 72;
+  x.font = police; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 9; x.lineJoin = 'round'; x.strokeStyle = bord; x.strokeText(texte, c.width / 2, 38); x.fillStyle = encre;
+  x.fillText(texte, c.width / 2, 38);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })), k = petite ? 0.0031 : 0.0046;
+  s.scale.set(c.width * k, c.height * k, 1); s.renderOrder = 2; return s;
 }

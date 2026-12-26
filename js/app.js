@@ -79,7 +79,7 @@ function cadrer(net) {
 
 // Si l'appareil peine à suivre, on allège l'image par paliers : finesse d'abord, effets ensuite.
 const PALIERS = [[2, true], [1.5, true], [1.5, false], [1, false]];
-let palier = 0, mesures = [];
+let voile = '1', palier = 0, mesures = [];
 function surveiller(ms) {
   if (ms > 250 || vue.entree > 0.02 || palier === PALIERS.length - 1) { mesures = []; return; }
   if (mesures.push(ms) < 50) return;
@@ -109,7 +109,7 @@ function image(ms) {
   if (active.borne) vue.lacet = borner(vue.lacet, -active.borne, active.borne);
   dessiner();
 }
-function dessiner() { document.body.classList.toggle('pres', vue.zoom > 1.15); TEMPS.value = horloge; active.maj?.(horloge); cadrer(calme.matches); labo.dessiner(monde, cam); }
+function dessiner() { document.body.classList.toggle('pres', vue.zoom > 1.15); TEMPS.value = horloge; active.maj?.(horloge); const v = active.voile && !calme.matches ? active.voile().toFixed(2) : '1'; if (v !== voile) $('toile').style.opacity = voile = v; cadrer(calme.matches); labo.dessiner(monde, cam); }
 SCENES.signal = () => { sale = true; };
 
 function montrer(i) {
