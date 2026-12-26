@@ -58,5 +58,5 @@ Tous les modèles sont générés par le code : il n'y a aucun fichier 3D à té
 - Police Familjen Grotesk, licence OFL (`assets/`)
 - `assets/terre.png` : contours des continents de Natural Earth (domaine public), villes de [GeoNames](https://www.geonames.org) (CC BY 4.0)
 - `js/continents-donnees.js` : contours et rotations simplifiés du modèle de Merdith et al. (2021), *Extending full-plate tectonic models into deep time*, Earth-Science Reviews, [doi:10.5281/zenodo.4485738](https://zenodo.org/record/4485738), CC BY 4.0. Plus on remonte dans le temps, plus les positions sont incertaines
-- `assets/rois/` : portraits de Wikimedia Commons, auteur et licence dans `js/portraits.js` et sous chaque portrait
+- `assets/rois/` : portraits du domaine public ou sous licence Creative Commons ; auteur, licence et page dans `js/portraits.js` et sous chaque portrait
 - `js/belgique-carte.js` : contours des régions de Natural Earth (domaine public)
