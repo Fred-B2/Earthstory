@@ -7,11 +7,12 @@
 //   fixe   : instant montré quand les animations sont désactivées
 import {
   THREE, TAU, lisse, semer, alea, bruit, mat, maille, onduler, creature, tache, socle, semis, caillou,
-  bouffees, points, etoiles, plancton, halo, planete, rider, groupe, tube, feuille, sculpter, cap, ell,
+  bouffees, points, etoiles, plancton, halo, planete, BRUIT_GLSL, BRAISE_GLSL, rider, groupe, tube, feuille, sculpter, cap, ell,
 } from './kit.js';
-import { deuxFaces, detailler } from './matiere.js';
+import { deuxFaces, detailler, greffer, GRAIN, TEMPS } from './matiere.js';
 import { choc } from './theia.js';
-import { hominine } from './humains.js';
+import { hominine, promener, regard } from './humains.js';
+import { squelette, trajet, cheminer } from './os.js';
 import { bati, feuillage, sapin } from './batir.js';
 
 const S = {};
@@ -29,10 +30,13 @@ S.bigbang = () => {
     const u = alea(-1, 1), f = alea(0, TAU), q = Math.sqrt(1 - u * u), r = Math.cbrt(alea(0.0004, 1)) * 3.1;
     const d = [q * Math.cos(f), u, q * Math.sin(f)], fil = 1 + 0.42 * bruit(d[0] * 2.6, d[1] * 2.6, d[2] * 2.6 + r);
     return { p: d.map((v) => v * r * fil), c: C[Math.floor(alea(0, 6))], s: alea(0.5, 1.7) * (alea() < 0.03 ? 2.6 : 1) };
-  }, `float k = fract(uT/16. + .22); float e = 1.-pow(1.-k, 3.2); p *= e*1.12 + .012; float a = uT*.08/(length(position)*.6+.5); p.xz = mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;
-     s *= mix(2.4, 1., smoothstep(0.,.35,k)); al = (1.-smoothstep(.86,1.,k)) * (.5+.5*sin(aG*50.+uT*2.)*.5+.25); vC = mix(vec3(1.,.95,.85), aC, smoothstep(.02,.4,k));`);
-  const a = halo('#ffd9a0', 7, 1), b = halo('#ff6a4d', 9, 0.5);
-  return { g: groupe(b, a, p), R: 2.7, tangage: 0.25, fixe: 6, maj: (t) => { p.userData.maj(t); const k = (t / 16 + 0.22) % 1; a.force.value = 1.5 * Math.exp(-k * 5) + 0.12; b.force.value = 0.5 * (1 - k); } };
+  }, `float k = uT/20.; float e = 1.-pow(1.-k, 3.4); p *= e*1.1 + .006; float a = uT*.05/(length(position)*.6+.5); p.xz = mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;
+     // La matière se rassemble en filaments, puis les premières étoiles s'allument.
+     float w = smoothstep(.3, .9, k); p -= sin(p*4.6 + sin(p.yzx*3.1)*1.5)*.17*w; float n = smoothstep(.55 + .3*aG, .62 + .3*aG, k)*step(.62, aG);
+     s *= mix(2.6, .85, smoothstep(0.,.3,k))*(1. + 1.3*n); al = mix(.75, .3, smoothstep(.1,.55,k)) + .7*n*(.75+.25*sin(aG*50.+uT*3.));
+     vC = mix(vec3(1.,.96,.88), aC, smoothstep(.02,.22,k)); vC = mix(vC, vC*vec3(.75,.3,.24), smoothstep(.25,.6,k)*(1.-n)); vC = mix(vC, mix(vec3(1.,.93,.8), vec3(.72,.86,1.), fract(aG*13.)), n);`);
+  const a = halo('#ffe2b4', 7, 1), b = halo('#ff6a4d', 9, 0.5); let v = 1;
+  return { g: groupe(b, a, p), R: 2.7, tangage: 0.25, fixe: 13, voile: () => v, maj: (t) => { const u = t % 20, k = u / 20; p.userData.maj(u); v = Math.min(lisse(0, 0.5, u), 1 - lisse(19, 19.9, u)); a.force.value = 1.25 * lisse(0, 0.6, u) * Math.exp(-k * 7) + 0.06; a.scale.setScalar(0.25 + 1.1 * lisse(0, 0.25, k)); b.force.value = 0.5 * lisse(0, 0.08, k) * (1 - lisse(0.15, 0.6, k)) + 0.05; } };
 };
 
 S.galaxie = () => {
@@ -41,20 +45,23 @@ S.galaxie = () => {
     if (i < 2600) { const r = Math.abs(alea(-1, 1) * alea()) * 0.95, u = alea(-1, 1), f = alea(0, TAU), q = Math.sqrt(1 - u * u); return { p: [r * q * Math.cos(f), r * u * 0.62, r * q * Math.sin(f)], c: ['#ffe9c4', '#ffd49a', '#fff6e6'][i % 3], s: alea(0.5, 1.4) }; }
     const r = 0.35 + 2.35 * Math.pow(alea(), 0.75), br = i % 2, e = (alea(-1, 1) ** 3) * 1.5 + alea(-0.12, 0.12), f = br * Math.PI + Math.log(r + 0.25) * 2.9 + e;
     return { p: [Math.cos(f) * r, alea(-1, 1) ** 3 * 0.17, Math.sin(f) * r], c: C[Math.floor(alea() ** 1.6 * 5)], s: alea(0.35, 1.25) * (alea() < 0.02 ? 2.6 : 1) };
-  }, 'float a = uT*.055; p.xz = mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; al = .62+.3*sin(aG*80.+uT);');
+  }, `// Un nuage de gaz s'effondre, tourne de plus en plus vite et s'aplatit en disque.
+     float k = smoothstep(0., 1., clamp((uT - .3 - 2.2*aG)/7., 0., 1.)); vec3 h = fract(sin(vec3(aG*127.1, aG*311.7, aG*74.7))*43758.5) - .5; vec3 d = normalize(h + 1e-3)*(1.6 + 2.*fract(aG*57.)); d.y *= .75; float r = length(position.xz);
+     p = mix(d, position, k); float a = uT*.055 - (1.-k)*(2.6 + 1.2/(r + .5)); p.xz = mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; float nova = pow(max(0., sin(uT*.7 + aG*400.)), 60.)*step(.9, fract(aG*31.));
+     al = (.28 + .34*k) + .3*sin(aG*80.+uT)*k + nova; s *= mix(1.5, 1., k) + 1.6*nova; vC = mix(vec3(.75,.5,.62), aC, k) + nova*.4;`);
   const loin = groupe(...[[-3.2, 2, -5], [3.6, 2.5, -7], [2.9, -2.1, -4]].map((q, i) => { const m = halo(['#a8e4ea', '#ffd9b0', '#b6d8ff'][i], 0.8, 0.9); m.position.set(...q); return m; }));
-  return { g: groupe(p, halo('#ffdca8', 3, 0.8), loin, etoiles(350)), R: 2.75, tangage: 0.62, maj: p.userData.maj };
+  const co = halo('#ffdca8', 3, 0.8); return { g: groupe(p, co, loin, etoiles(350)), R: 2.75, tangage: 0.62, fixe: 14, maj: (t) => { p.userData.maj(t); co.force.value = 0.1 + 0.7 * lisse(3, 9, t); co.scale.setScalar(0.5 + 0.5 * lisse(3, 9, t)); } };
 };
 
 const disquePoussiere = (n, a, b, C) => points(n, () => { const r = a + (b - a) * alea() ** 0.8, f = alea(0, TAU); return { p: [Math.cos(f) * r, alea(-1, 1) ** 3 * 0.09 * r, Math.sin(f) * r], c: C[Math.floor(alea(0, C.length))], s: alea(0.4, 1.6) }; },
-  'float r = length(p.xz); float a = uT*.55/pow(r,1.5); p.xz = mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; al = (.5+.5*smoothstep(.0,.4,abs(sin(r*5.2)))) * .8;');
+  'float r = length(p.xz); float a = uT*.55/pow(r,1.5); p.xz = mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; float f = smoothstep(0., 1., clamp((uT - .2 - 1.8*aG)/5.5, 0., 1.)); vec3 h = fract(sin(vec3(aG*127.1, aG*311.7, aG*74.7))*43758.5) - .5; vec3 nu = normalize(h + 1e-3)*(1.2 + 2.6*fract(aG*57.)); float b = -(1.-f)*2.2; p = mix(nu, p, f); p.xz = mat2(cos(b),-sin(b),sin(b),cos(b))*p.xz; al = mix(.35, (mix(1., .12, smoothstep(6., 16., uT)*(1.-smoothstep(.0,.5,abs(sin(r*5.2)))))) * .8, f);');
 
 S.soleil = () => {
   const s = planete('soleil', 0.95), d = disquePoussiere(9000, 1.35, 3.5, ['#ff9b52', '#ffcf8f', '#c9562a', '#ffe9c9', '#8a3a20']);
-  const boules = semis(caillou(1, 1), mat('#a5623c', { roughness: 1 }), 26, () => {});
+  const h1 = halo('#ff9a3c', 4.6, 0.85), h2 = halo('#ffe0a0', 2.7, 0.7), boules = semis(caillou(1, 1), mat('#a5623c', { roughness: 1 }), 26, () => {});
   const o = Array.from({ length: 26 }, () => [alea(1.6, 3.3), alea(0, TAU), alea(0.02, 0.075)]);
-  const maj = (t) => { s.userData.maj(t); d.userData.maj(t); s.rotation.y = t * 0.08; boules.placer((x, i) => { const [r, f, k] = o[i], a = f + t * 0.55 / r ** 1.5; x.position.set(Math.cos(-a) * r, 0, Math.sin(-a) * r); x.scale.setScalar(k); x.rotation.set(t * 0.3, a, 0); }); };
-  return { g: groupe(s, halo('#ff9a3c', 4.6, 0.85), halo('#ffe0a0', 2.7, 0.7), d, boules, etoiles(350)), R: 2.75, tangage: 0.42, maj };
+  const maj = (t) => { s.userData.maj(t); d.userData.maj(t); s.rotation.y = t * 0.08; const al = lisse(3.2, 6.8, t), g = lisse(7, 15, t); s.scale.setScalar(0.12 + 0.88 * al); h1.force.value = 0.25 + 0.6 * al + 0.03 * Math.sin(t * 2.1); h1.scale.setScalar(0.4 + 0.6 * al); h2.force.value = 0.7 * al; h2.scale.setScalar(0.3 + 0.7 * al); boules.placer((x, i) => { const [r, f, k] = o[i], a = f + t * 0.55 / r ** 1.5; x.position.set(Math.cos(-a) * r, 0, Math.sin(-a) * r); x.scale.setScalar(k * (0.15 + 1.25 * g)); x.rotation.set(t * 0.3, a, 0); }); };
+  return { fixe: 12, g: groupe(s, h1, h2, d, boules, etoiles(350)), R: 2.75, tangage: 0.42, maj };
 };
 
 const cailloux = (n, f, c = '#8a5a48') => semis(caillou(1, 1), mat(c, { roughness: 1 }), n, f);
@@ -68,7 +75,7 @@ S.terreFondue = () => {
   const maj = (t) => {
     p.userData.maj(t); p.rotation.y = t * 0.06;
     orb.placer((x, i) => { const a = o[i], f = a.f + t * a.v; x.position.set(Math.cos(f) * a.r, a.y * Math.sin(f + i), Math.sin(f) * a.r); x.rotation.set(f * 3, f * 2, 0); x.scale.setScalar(a.k); });
-    met.placer((x, i) => { const m = M[i], k = (t * 0.16 + m.q) % 1, r = 4.2 - Math.min(k / 0.6, 1) * 2.65; x.position.copy(m.d).multiplyScalar(r); x.scale.setScalar(k < 0.6 ? 0.1 : 0.0001); m.l.position.copy(m.d).multiplyScalar(1.6); const z = Math.max(0, 1 - Math.abs(k - 0.63) / 0.14); m.l.force.value = z * 1.4; m.l.scale.setScalar(0.6 + (k > 0.6 ? (k - 0.6) * 5 : 0)); });
+    M.forEach((m, i) => { const k = (t * 0.16 + m.q) % 1, age = (k + 0.4) % 1 / 0.16, r = (t - age) * 0.06, c = Math.cos(r), z = Math.sin(r); p.impacts[i].set(m.d.x * c - m.d.z * z, m.d.y, m.d.x * z + m.d.z * c, t < age ? 0 : 1 - lisse(0, 1, age / 6.1)); }); met.placer((x, i) => { const m = M[i], k = (t * 0.16 + m.q) % 1, r = 4.2 - Math.min(k / 0.6, 1) * 2.65; x.position.copy(m.d).multiplyScalar(r); x.scale.setScalar(k < 0.6 ? 0.1 : 0.0001); m.l.position.copy(m.d).multiplyScalar(1.6); const z = Math.max(0, 1 - Math.abs(k - 0.63) / 0.14); m.l.force.value = z * 0.6; m.l.scale.setScalar(0.6 + (k > 0.6 ? (k - 0.6) * 5 : 0)); x.rotation.set(t * 2, t * 3 + i, 0); });
   };
   return { g: groupe(p, orb, met, ...M.map((m) => m.l), halo('#ff5a1c', 5.2, 0.4), etoiles(350)), R: 2.45, tangage: 0.2, fixe: 3.8, maj };
 };
@@ -77,10 +84,10 @@ S.lune = choc;
 
 const planeteScene = (genre, o = {}, extra = []) => () => {
   const p = planete(genre, 1.9, o), g = groupe(p, ...extra.map((f) => f()), etoiles(o.nb ?? 420));
-  return { g, R: 2.2, tangage: 0.16, maj: (t) => { p.userData.maj(t); p.rotation.y = t * 0.05; } };
+  return { g, R: 2.2, tangage: 0.16, fixe: o.fixe, maj: (t) => { p.userData.maj(t); p.rotation.y = t * 0.05; if (o.niveau) p.niveau.value = o.niveau(t); } };
 };
-S.oceans = planeteScene('ocean', { air: '#7cd0f0', aire: 1.1 }, [() => { const l = planete('roche', 0.3, { aire: 0 }); l.position.set(-2.2, 1.55, -1.6); return l; }]);
-S.neige = planeteScene('neige', { air: '#ffffff', aire: 0.7, nb: 0 });
+S.oceans = planeteScene('ocean', { air: '#7cd0f0', aire: 1.1, fixe: 14, niveau: (t) => lisse(1, 12, t) }, [() => { const l = planete('roche', 0.3, { aire: 0 }); l.position.set(-2.2, 1.55, -1.6); return l; }]);
+S.neige = planeteScene('neige', { air: '#ffffff', aire: 0.7, nb: 0, fixe: 12, niveau: (t) => { const k = t % 30; return 0.12 + 0.88 * lisse(1, 10, k) * (1 - lisse(22, 29, k)); } });
 
 /* ---------- Fonds marins ---------- */
 
@@ -136,8 +143,11 @@ S.cellule = () => {
     const m = creature(F, { n: 44, rug: 0.35, p: [Math.cos(f) * r * q, y, Math.sin(f) * r * q], r: [f, f * 1.7, 0.5 * i], ombre: false }); mito.add(m);
   }
   const grains = semis(sph(0.045, 10, 8), mat('#ffd0dc', { roughness: 0.4 }), 150, (o, i) => { const u = alea(-1, 1), f = alea(0, TAU), q = Math.sqrt(1 - u * u), r = alea(0.95, 1.75); o.position.set(q * Math.cos(f) * r, u * r * 0.85, q * Math.sin(f) * r); o.scale.setScalar(alea(0.5, 1.4)); return ['#ffd0dc', '#ffe9b0', '#c9a0ff'][i % 3]; }, { ombre: false });
-  G.add(fil, noy, mito, grains, memb);
-  return { g: groupe(G, plancton(110, '#ffd7e2')), R: 2.25, jour: { c: '#fff', f: 2.6, ciel: '#ffd7e4', sol: '#5a1a3c', a: 2 }, maj: (t) => { mito.rotation.y = t * 0.07; grains.rotation.y = -t * 0.04; mito.children.forEach((m, i) => { m.rotation.x += 0.002 * Math.sin(t + i); }); memb.scale.set(1 + 0.018 * Math.sin(t * 0.9), 1 + 0.018 * Math.cos(t * 0.8), 1); } };
+  const uB = { value: new THREE.Vector4(9, 0, 0, 0) }, hote = mito.children[0].clone(); greffer(peau, 'avale', (q) => { q.uniforms.uB = uB; q.vertexShader = 'uniform vec4 uB;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 d = transformed - uB.xyz; float e = exp(-dot(d, d) * 2.6) * uB.w; transformed = mix(transformed, uB.xyz + normalize(d + 1e-4) * .34, e * .85); }'); });
+  G.add(fil, noy, mito, grains, memb, hote);
+  return { g: groupe(G, plancton(110, '#ffd7e2')), R: 2.25, jour: { c: '#fff', f: 2.6, ciel: '#ffd7e4', sol: '#5a1a3c', a: 2 }, maj: (t) => { mito.rotation.y = t * 0.07; grains.rotation.y = -t * 0.04; mito.children.forEach((m, i) => { m.rotation.x += 0.002 * Math.sin(t + i); });
+    const c = t % 19, e = lisse(0, 4.6, c), d = lisse(4.6, 8.5, c), x = 3.5 - 1.35 * e - 0.95 * d, a = 0.5 + 0.9 * lisse(8.5, 18, c); hote.position.set(x * Math.cos(a - 0.5) * 0.93, 0.25 + 0.25 * Math.sin(c * 0.9) * (1 - d), 0.9 - 0.2 * d + x * Math.sin(a - 0.5) * 0.6); hote.rotation.set(0.4 * Math.sin(c), 0.6 + 0.3 * Math.sin(c * 0.7), 0.25 * Math.sin(c * 3) * (1 - d)); hote.scale.setScalar(1.15 * lisse(0, 0.8, c) * (1 - lisse(18, 19, c)));
+    uB.value.set(hote.position.x, hote.position.y, hote.position.z, lisse(3.4, 4.8, c) * (1 - lisse(6.6, 8, c))); memb.scale.set(1 + 0.018 * Math.sin(t * 0.9), 1 + 0.018 * Math.cos(t * 0.8), 1); } };
 };
 
 const algues = (s, n, c, zone, L = 0.8) => {
@@ -187,24 +197,29 @@ S.cambrien = () => {
   bras.slice(1).forEach((p, i) => { const q = bras[i]; F.push(cap([q[0], q[1], 0.12], [p[0], p[1], 0.13], 0.085 - i * 0.011, 0.075 - i * 0.011, i % 2 ? A : '#b83c30', { m: 1, k: 0.015 }), cap([p[0] - 0.02, p[1], 0.13], [p[0] - 0.13, p[1] - 0.13, 0.09], 0.022, 0.006, A2, { m: 1, k: 0.01 })); });
   const an = creature(F, { n: 150, rug: 0.45, motif: tache(7, 0.2), onde: { axe: 'y', amp: 0.07, freq: 3.4, vit: 3.6 } }), nage = groupe(an); an.scale.setScalar(1.12);
   G.add(t1, t2, t3, nage);
+  const ronde = trajet([[1.0, 0.75], [-0.2, 1.05], [-1.1, 0.35], [-0.5, -0.65], [0.7, -0.5]], { v: 0.5 }), TR = [[t1, 1.45, 0.9, 1, 0.12], [t2, 1.85, 2.3, -1, 0.07], [t3, 2.0, 0.2, 1, 0.06]]; nage.scale.setScalar(0.85);
   const ep = (x, z, h, c) => { const E = creature([cap([0, 0, 0], [0.05, h, 0], 0.1, 0.17, c), cap([0, h * 0.35, 0], [0.22, h * 0.75, 0.1], 0.07, 0.1, c), ell([0.05, h + 0.14, 0], [0.09, 0.16, 0.09], c, { creux: 1, k: 0.03 })], { n: 60, motif: tache(14, 0.45), p: [x, s.h(x, z) - 0.05, z] }); G.add(E); };
   ep(-1.6, -0.75, 0.9, '#e0b04c'); ep(-1.2, -1.25, 0.6, '#d98a5a'); ep(1.3, -1.4, 0.8, '#b98ac0'); ep(0.2, -1.8, 0.55, '#e0b04c');
   const al = algues(s, 60, '#4f9a5c', [1.5, 2.3], 0.75), p = plancton(); G.add(al, p);
-  return { g: G, R: 2.45, cy: -0.05, tangage: 0.3, jour: MER, maj: (t) => { tout(p, al, an)(t); nage.position.set(-0.1 + 0.25 * Math.sin(t * 0.35), 0.75 + 0.12 * Math.sin(t * 0.8), 0.1); nage.rotation.set(0.12 * Math.sin(t * 0.5), -0.35 + 0.18 * Math.sin(t * 0.3), 0.07 * Math.sin(t * 0.7)); [t1, t2, t3].forEach((x, i) => { x.position.x += 0.0006 * Math.cos(t * 0.4 + i); }); } };
+  return { g: G, R: 2.45, cy: -0.05, tangage: 0.3, jour: MER, maj: (t) => { tout(p, al, an)(t); const c = ronde(t), v = Math.atan2(Math.sin(ronde.a(c.pos + 0.7) - c.cap), Math.cos(ronde.a(c.pos + 0.7) - c.cap)), q = lisse(0.55, 0.9, Math.sin(t * 0.42 - 1)); nage.position.set(c.x, 0.72 + 0.14 * Math.sin(t * 0.7) - 0.42 * q, c.z); nage.rotation.set(-v * 0.55, c.cap, 0.05 * Math.sin(t * 0.7) - 0.18 * Math.cos(t * 0.42 - 1) * q, 'YXZ');
+    // Les trilobites trottent sur le fond et se figent quand l'ombre passe.
+    TR.forEach(([x, R, a0, sens, k], i) => { const c = t * 0.5 + i * 2.1, a = a0 + sens * 0.16 * (c + Math.sin(c)), X = Math.cos(a) * R, Z = Math.sin(a) * R * 0.85; x.position.set(X, s.h(X, Z) + k + 0.006 * Math.sin(t * 17 + i) * (1 + Math.cos(c)), Z); x.rotation.set(0.02 * Math.sin(t * 15), -a - sens * Math.PI / 2, 0.02 * Math.sin(t * 19)); }); } };
 };
 
 S.ordovicien = () => {
   const s = socle({ dessus: '#a9b4ad', dessus2: '#7f9198', flanc: '#46606c', relief: 0.12 }), G = groupe(s);
   const F = [cap([0.55, 0, 0], [-2.05, 0.2, 0], 0.4, 0.03, '#e6d3b0', { k: 0.03 }), ell([0.72, -0.02, 0], [0.36, 0.33, 0.33], '#a24b3a', { k: 0.05 }), ell([0.72, 0.1, 0.29], [0.1, 0.1, 0.05], '#f3e3b0', { m: 1, k: 0.02 }), ell([0.73, 0.1, 0.335], [0.055, 0.03, 0.025], '#120c0a', { m: 1, k: 0.005 })];
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, y = Math.sin(a) * 0.17, z = Math.cos(a) * 0.17, L = 0.55 + 0.25 * ((i * 0.618) % 1); F.push(cap([0.92, y, z], [0.95 + L * 0.6, y * 1.9, z * 2], 0.07, 0.05, '#b85a44', { k: 0.03 }), cap([0.95 + L * 0.6, y * 1.9, z * 2], [0.95 + L, y * 1.7 - 0.12, z * 2.7], 0.05, 0.018, '#cf7a5c', { k: 0.02 })); }
-  const naut = creature(F, { n: 170, rug: 0.4, motif: (c, x, y, z) => (x < 0.5 && c[0] > 0.6 ? (Math.sin((x + 0.13 * Math.sin(Math.atan2(y, z) * 3)) * 17) > 0.25 && y > -0.06 ? [0.33, 0.1, 0.045] : c) : c.map((v) => v * (1 + 0.25 * bruit(x * 12, y * 12, z * 12)))) });
-  const N = groupe(naut); N.scale.setScalar(1.12); G.add(N);
+  const naut = creature(F, { n: 170, rug: 0.4, motif: (c, x, y, z) => (x < 0.5 && c[0] > 0.6 ? (Math.sin((x + 0.13 * Math.sin(Math.atan2(y, z) * 3)) * 17) > 0.25 && y > -0.06 ? [0.33, 0.1, 0.045] : c) : c.map((v) => v * (1 + 0.25 * bruit(x * 12, y * 12, z * 12)))), onde: { axe: 'y', amp: 0.13, freq: 4.2, vit: 2.6, depuis: 0.95 } });
+  const N = groupe(naut), ronde = trajet([[1.05, 0.7], [0, 1.05], [-1.1, 0.5], [-0.6, -0.5], [0.6, -0.45]], { v: 0.34 }); N.scale.setScalar(0.9); G.add(N);
   const glace = new THREE.MeshPhysicalMaterial({ color: '#dff3fb', roughness: 0.18, transparent: true, opacity: 0.9, clearcoat: 0.6, flatShading: true });
   const gl = semis(caillou(1, 1, 0.5), glace, 13, (o, i) => { const [x, z] = i < 4 ? [[-0.9, -0.7], [0.5, -0.95], [1.5, 0.2], [-0.2, 0.25]][i] : disque(0.6, 2.5); o.position.set(x, 1.95 + alea(-0.05, 0.1), z); o.scale.set(alea(0.35, 0.8), alea(0.16, 0.42), alea(0.35, 0.7)); o.rotation.y = alea(0, 6); }); G.add(gl);
   for (let i = 0; i < 4; i++) { const t = trilobite(0.3, '#7a7d78', '#b0b2a8'), [x, z] = [[-1.3, 0.9], [0.9, 1.2], [1.6, -0.4], [-0.2, 1.55]][i]; t.position.set(x, s.h(x, z) + 0.05, z); t.rotation.set(i % 2 ? Math.PI : 0, i * 1.7, 0); G.add(t); }
   const lis = groupe(); [[-1.5, -0.5, 1.1], [-1.1, -1.1, 0.8], [1.2, -1.2, 1.0]].forEach(([x, z, h]) => { const L = [cap([0, 0, 0], [0.06, h, 0], 0.035, 0.03, '#cbbf9a'), ell([0.06, h + 0.07, 0], [0.1, 0.12, 0.1], '#d9a878')]; for (let j = 0; j < 8; j++) { const a = j / 8 * TAU; L.push(cap([0.06, h + 0.12, 0], [0.06 + Math.cos(a) * 0.2, h + 0.42, Math.sin(a) * 0.2], 0.035, 0.015, '#e0b98c', { k: 0.03 })); } lis.add(creature(L, { n: 80, p: [x, s.h(x, z) - 0.03, z] })); }); G.add(lis);
-  const p = plancton(200, '#f2fbff'); G.add(p);
-  return { g: G, R: 2.55, cy: 0.25, tangage: 0.16, jour: { c: '#eaf7ff', f: 2.4, ciel: '#cbe6f2', sol: '#2c4a5a', a: 1.5, pos: [2, 6, 4] }, maj: (t) => { p.userData.maj(t); N.position.set(0.3 + 0.12 * Math.sin(t * 0.4), 0.45 + 0.1 * Math.sin(t * 0.6), 0.5); N.rotation.set(0, -0.3 + 0.08 * Math.sin(t * 0.3), 0.06 * Math.sin(t * 0.5) - 0.04); gl.position.y = 0.03 * Math.sin(t * 0.7); } };
+  const p = plancton(200, '#f2fbff'), neige = points(160, () => ({ p: [alea(-2.4, 2.4), alea(0, 3), alea(-2, 2)], c: '#ffffff', s: alea(0.4, 1) }), 'p.y = 1.75 - mod(p.y + uT*(.1 + .1*aG), 3.); p.x += .15*sin(uT*.5 + aG*50.); al = .6*smoothstep(-1.1, -.8, p.y);'); G.add(p, neige);
+  return { g: G, R: 2.55, cy: 0.25, tangage: 0.16, jour: { c: '#eaf7ff', f: 2.4, ciel: '#cbe6f2', sol: '#2c4a5a', a: 1.5, pos: [2, 6, 4] }, maj: (t) => { p.userData.maj(t); naut.userData.maj(t); const q = ronde(t), v = Math.atan2(Math.sin(ronde.a(q.pos + 0.6) - q.cap), Math.cos(ronde.a(q.pos + 0.6) - q.cap)); N.position.set(q.x, 0.4 + 0.14 * Math.sin(t * 0.5), q.z); N.rotation.set(-v * 0.4, q.cap, 0.09 * Math.sin(t * 0.5 + 1), 'YXZ');
+    // La glace gagne : la banquise s'épaissit et descend peu à peu.
+    const f = lisse(0, 9, t); gl.scale.set(0.9 + 0.12 * f, 0.55 + 0.75 * f, 0.9 + 0.12 * f); gl.position.y = 1.95 * (1 - gl.scale.y) - 0.1 * f + 0.02 * Math.sin(t * 0.7); neige.userData.maj(t); } };
 };
 
 S.devonien = () => {
@@ -215,12 +230,18 @@ S.devonien = () => {
     ell([1.3, -0.19, 0], [0.42, 0.115, 0.6], '#3a1512', { creux: 1, k: 0.03 }), cap([1.28, -0.05, 0.1], [1.3, -0.25, 0.09], 0.055, 0.012, '#f0e6c4', { m: 1, k: 0.02 }), cap([1.17, -0.37, 0.07], [1.2, -0.17, 0.07], 0.05, 0.012, '#f0e6c4', { m: 1, k: 0.02 }),
     ell([1.02, 0.2, 0.34], [0.1, 0.1, 0.06], '#d9a13c', { m: 1, k: 0.015 }), ell([1.04, 0.2, 0.385], [0.055, 0.055, 0.03], '#0c0a08', { m: 1, k: 0.005 }), cap([0.3, 0.57, 0], [0.3, -0.4, 0.05], 0.012, 0.012, '#4a3d28', { k: 0.01 }),
     cap([0.1, -0.2, 0.36], [-0.3, -0.42, 0.85], 0.12, 0.03, B, { m: 1 }), cap([-0.55, 0.4, 0], [-0.95, 0.78, 0], 0.13, 0.03, B, { k: 0.1 }), cap([-1.1, -0.3, 0.14], [-1.4, -0.5, 0.35], 0.08, 0.02, B, { m: 1 })];
-  const d = creature(F, { n: 180, rug: 0.5, motif: tache(5, 0.3), onde: { axe: 'z', amp: 0.055, freq: 1.6, vit: 2.4 } }), D = groupe(d); D.scale.setScalar(1.05); G.add(D);
+  const d = creature(F, { n: 180, rug: 0.5, motif: tache(5, 0.3) }), Q = squelette(d, [{ nom: 'corps', p: [0, 0, 0], b: [0.9, 0.12, 0], r: 0.45 }, { nom: 'gueule', de: 'corps', p: [0.42, -0.3, 0], b: [1.25, -0.43, 0], r: 0.1 }, ...[-0.5, -1.05, -1.55, -2.0].map((x, i, T) => ({ nom: `queue${i}`, de: i ? `queue${i - 1}` : 'corps', p: [x, 0.03, 0], b: [T[i + 1] ?? -2.4, i > 2 ? 0.2 : 0.05, 0], r: [0.4, 0.3, 0.16, 0.12][i] })), ...[1, -1].map((g) => ({ nom: `nag${g}`, de: 'corps', p: [0.1, -0.2, g * 0.36], b: [-0.3, -0.42, g * 0.85], r: 0.07, cote: g }))], { doux: 0.14 }), D = groupe(Q.corps); D.scale.setScalar(0.8); G.add(D);
+  // Un banc de petits poissons qui s'écarte quand le prédateur charge.
+  const FI = sculpter([ell([0, 0, 0], [0.5, 0.17, 0.09], '#e8eef0', { k: 0.03 }), cap([-0.4, 0, 0], [-0.72, 0.16, 0], 0.05, 0.015, '#9fb4b0', { k: 0.03 }), cap([-0.4, 0, 0], [-0.72, -0.16, 0], 0.05, 0.015, '#9fb4b0', { k: 0.03 }), ell([0.05, 0.1, 0], [0.38, 0.08, 0.06], '#5a7f86', { k: 0.03 }), ell([0.34, 0.04, 0.07], [0.04, 0.04, 0.02], '#101010', { m: 1, k: 0.005 })], { n: 34 }), fm = mat('#fff', { vertexColors: true, roughness: 0.3, metalness: 0.15 });
+  onduler(fm, { axe: 'z', amp: 0, freq: 1, vit: 1 }); const banc = semis(FI, fm, 34, () => {}, { ombre: false }), ronde = trajet([[1.15, 0.65], [0.05, 1.1], [-1.1, 0.5], [-0.7, -0.6], [0.6, -0.6]], { v: 0.55 }), FP = Array.from({ length: 34 }, () => [alea(-0.42, 0.42), alea(-0.3, 0.3), alea(-0.35, 0.35), alea(0.14, 0.24), alea(0, 6)]); G.add(banc);
   const cor = (x, z, h, c) => { const F2 = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.1 + 0.05 * i; F2.push(cap([0, 0, 0], [Math.cos(a) * r, h * alea(0.6, 1), Math.sin(a) * r], 0.08, 0.055, c, { k: 0.04 })); } G.add(creature(F2, { n: 60, motif: tache(16, 0.35), p: [x, s.h(x, z) - 0.05, z] })); };
   cor(-1.5, 0.9, 0.7, '#b9b49a'); cor(1.6, -0.6, 0.85, '#a8a78c'); cor(-0.9, -1.4, 0.9, '#c4b48e'); cor(0.8, 1.3, 0.45, '#b0ab94'); cor(1.3, 1.0, 0.35, '#c9c2a8'); cor(-1.7, -0.4, 0.5, '#a8a78c');
   const os = semis(sph(0.05, 10, 8), mat('#d8d2b4'), 22, (o) => { const [x, z] = disque(0.3, 2.2); o.position.set(x, s.h(x, z) + 0.02, z); o.scale.set(alea(1, 3), 0.5, 0.8); o.rotation.y = alea(0, 6); }); G.add(os);
   const p = plancton(260, '#c9d69a'); G.add(p);
-  return { g: G, R: 2.5, cy: 0.1, tangage: 0.14, jour: { c: '#f0ffd0', f: 2.3, ciel: '#a8c48c', sol: '#1c2e20', a: 1.4, pos: [3, 6, 4] }, maj: (t) => { tout(p, d)(t); D.position.set(0.35 + 0.1 * Math.sin(t * 0.4), 0.62 + 0.09 * Math.sin(t * 0.6), 0.25); D.rotation.set(0, -0.42 + 0.12 * Math.sin(t * 0.33), 0.04 * Math.sin(t * 0.5)); } };
+  return { g: G, R: 2.5, cy: 0.1, tangage: 0.14, jour: { c: '#f0ffd0', f: 2.3, ciel: '#a8c48c', sol: '#1c2e20', a: 1.4, pos: [3, 6, 4] }, maj: (t) => { p.userData.maj(t); const c = t % 9, ch = lisse(5, 6.2, c) * (1 - lisse(6.9, 8.6, c)), q = ronde(t), v = Math.atan2(Math.sin(ronde.a(q.pos + 0.6) - q.cap), Math.cos(ronde.a(q.pos + 0.6) - q.cap)), n = t * 3.4 + 2.4 * ch, X = [Math.cos(q.cap), -Math.sin(q.cap)];
+    D.position.set(q.x + X[0] * 0.32 * ch, 0.55 + 0.08 * Math.sin(t * 0.6), q.z + X[1] * 0.32 * ch); D.rotation.set(-v * 0.3, q.cap + v * 0.3, 0.04 * Math.sin(t * 0.5) + 0.05 * ch, 'YXZ');
+    Q.tourner('gueule', 0, 0, -0.62 * lisse(5.2, 5.9, c) * (1 - lisse(6.15, 6.32, c)) - 0.05 - 0.04 * Math.sin(t * 1.6)); for (let i = 0; i < 4; i++) Q.tourner(`queue${i}`, 0, -v * 0.25 + (0.1 + 0.07 * i) * Math.sin(n - i * 0.75)); [1, -1].forEach((g) => Q.tourner(`nag${g}`, g * 0.2 * Math.sin(t * 1.4), 0, 0.15 * Math.sin(t * 1.1 + g)));
+    const b = ronde(t + 3.4 + 0.25 * Math.sin(t * 0.7)), ec = 1 + 1.5 * lisse(5.5, 6.2, c) * (1 - lisse(6.6, 8.6, c)); banc.placer((o, i) => { const [x, y, z, k, f] = FP[i]; o.position.set(b.x + (x + 0.05 * Math.sin(t * 1.3 + f)) * ec, 0.6 + (y + 0.05 * Math.sin(t * 1.7 + f)) * ec, b.z + (z + 0.05 * Math.cos(t * 1.1 + f)) * ec); o.rotation.set(0, b.cap + 0.18 * Math.sin(t * 9 + f) + (ec - 1) * 0.5 * Math.sin(f), 0.3 * y); o.scale.setScalar(k); }); } };
 };
 
 /* ---------- Terre ferme ---------- */
@@ -266,17 +287,18 @@ S.stromatolites = () => {
     for (let i = 0; i < 4; i++) { const a = i * 1.7 + x; F.push(ell([Math.cos(a) * r * 0.55, h * 0.62 + r * 0.25, Math.sin(a) * r * 0.55], [r * 0.45, r * 0.4, r * 0.45], '#a4845c', { k: 0.12 })); }
     G.add(creature(F, { n: 60, rug: 0.95, motif: (c, X, Y, Z) => { const d = Math.hypot(X, Y * 1.1 - h * 0.2, Z) + 0.03 * bruit(X * 6, Y * 6, Z * 6), l = 0.5 + 0.5 * Math.sin(d * 75), v = lisse(h * 0.75, h * 1.2, Y); return [c[0] * (0.62 + 0.5 * l) * (1 - 0.35 * v), c[1] * (0.62 + 0.5 * l) * (1 - 0.18 * v), c[2] * (0.75 + 0.55 * l) * (1 - 0.2 * v)]; }, p: [x, -1.18, z] }));
   });
+  const D = G.children.slice(2), bu = bouffees(44, new THREE.MeshPhysicalMaterial({ color: '#f2fffb', transparent: true, opacity: 0.55, roughness: 0.05, clearcoat: 1, depthWrite: false }), (o, k, i) => { const d = D[i % D.length], a = i * 2.4, q = 0.42 * Math.sqrt((i * 0.618) % 1); o.position.set(d.position.x + Math.cos(a) * q + 0.02 * Math.sin(k * 20 + i), -1.1 + 0.34 * k + 0.5 * Math.max(0, k - 0.3), d.position.z + Math.sin(a) * q); o.scale.setScalar(0.014 + 0.028 * k * (1 - lisse(0.92, 1, k))); }, { vit: 0.22 }); G.add(bu);
   const v = groupe(); [[-2.0, -1.5, 0.9]].forEach(([x, z, h]) => { const c = maille(new THREE.ConeGeometry(h, h * 1.2, 40, 6, true), mat('#6f4030', { roughness: 1 })); c.position.set(x, -0.85, z); v.add(c); });
   const so = maille(sph(0.5), new THREE.MeshBasicMaterial({ color: '#fff2cf' }), { p: [-2.6, 2.3, -5], ombre: false, recoit: false });
   G.add(so);
-  return { g: G, R: 2.55, cy: -0.55, tangage: 0.36, jour: { c: '#ffe0b0', f: 3.4, ciel: '#ffd9a8', sol: '#8a4a30', a: 1.5, pos: [-4, 4, 2.5] }, maj: (t) => { w.position.y = -1.06 + 0.012 * Math.sin(t); } };
+  return { g: G, R: 2.55, cy: -0.55, tangage: 0.36, jour: { c: '#ffe0b0', f: 3.4, ciel: '#ffd9a8', sol: '#8a4a30', a: 1.5, pos: [-4, 4, 2.5] }, fixe: 9, maj: (t) => { w.position.y = -1.04 + 0.05 * Math.sin(t * 0.35) + 0.01 * Math.sin(t * 1.3); bu.userData.maj(t); D.forEach((d, i) => { const k = lisse(0.3 + i * 0.35, 5 + i * 0.35, t); d.scale.set(0.45 + 0.55 * k, 0.12 + 0.88 * k, 0.45 + 0.55 * k); }); } };
 };
 
 S.plantes = () => {
   const s = socle({ dessus: '#7f8a63', dessus2: '#a08d6a', flanc: '#6b5a48', relief: 0.16 }), G = groupe(s);
   const tige = mat('#6fa045', { roughness: 0.55 }), coupe = mat('#c9803a', { roughness: 0.5 });
   const M = onduler(tige, { axe: 'x', selon: 'y', amp: 0.03, freq: 1.4, vit: 1.3, depuis: 0 }), M2 = onduler(coupe, { axe: 'x', selon: 'y', amp: 0.0, freq: 1.4, vit: 1.3 });
-  const F = [];
+  const F = [], pousse = [];
   const br = (p, dir, L, r, n) => { const q = p.clone().addScaledVector(dir, L); F.push([p, q, r]); if (!n) { return; } const ax = new THREE.Vector3(alea(-1, 1), 0, alea(-1, 1)).normalize(); [0.42, -0.42].forEach((a) => br(q, dir.clone().applyAxisAngle(ax, a), L * 0.72, r * 0.82, n - 1)); };
   const pieds = [[0, 0.1, 1.0, 3], [-0.7, 0.55, 0.75, 3], [0.75, 0.6, 0.7, 3], [0.55, -0.6, 0.95, 3], [-0.85, -0.5, 0.9, 3], [0.1, 1.15, 0.5, 2], [1.45, 0.05, 0.6, 2], [-1.5, 0.15, 0.6, 2], [-0.35, -1.3, 0.7, 2], [1.1, -1.25, 0.6, 2]];
   pieds.forEach(([x, z, L, n]) => {
@@ -284,11 +306,12 @@ S.plantes = () => {
     const bouts = F.filter(([, q]) => !F.some(([p]) => p.distanceTo(q) < 1e-6));
     const P = F.map(([p, q, r]) => cap(p.toArray(), q.toArray(), r, r * 0.85, '#7bab4a', { k: 0.02 }));
     bouts.forEach(([, q]) => P.push(ell([q.x, q.y + 0.04, q.z], [0.095, 0.075, 0.095], '#d98a3c', { k: 0.015 }), ell([q.x, q.y + 0.1, q.z], [0.075, 0.03, 0.075], '#f3c67a', { k: 0.02 })));
-    G.add(creature(P, { n: 120, rug: 0.5, motif: tache(9, 0.18), p: [x, s.h(x, z) - 0.03, z] }));
+    const c = creature(P, { n: 120, rug: 0.5, motif: tache(9, 0.18), p: [x, s.h(x, z) - 0.03, z], onde: { axe: 'x', selon: 'y', amp: 0.035, freq: 1.4, vit: 1.3, depuis: 0 } }); pousse.push([c, pousse.length * 0.45]); G.add(c);
   });
   const mousse = semis(sph(1, 14, 10), mat('#fff', { roughness: 1 }), 120, (o, i) => { const [x, z] = disque(0, 2.35); o.position.set(x, s.h(x, z) - 0.02, z); o.scale.set(alea(0.08, 0.26), alea(0.04, 0.11), alea(0.08, 0.26)); return ['#6f9a45', '#87b04f', '#5a843c', '#a3bd5c'][i % 4]; });
   G.add(mousse, pierres(s, 14, ['#9a9288', '#b3a896'], [1, 2.3], [0.08, 0.24])); M(0); M2(0);
-  return { g: G, R: 2.5, cy: 0.05, tangage: 0.2 };
+  const spores = points(260, () => { const f = alea(0, TAU), q = alea(0.1, 1.7); return { p: [Math.cos(f) * q, alea(0, 2.6), Math.sin(f) * q], c: ['#ffe2a0', '#f3c67a', '#fff4d0'][Math.floor(alea(0, 3))], s: alea(0.25, 0.7) }; }, 'float k = mod(p.y + uT*(.09 + .1*aG), 2.6); p.y = k - .1; p.x += .35*k*sin(uT*.3 + aG*20.) + .2*k; p.z += .25*k*cos(uT*.35 + aG*40.); al = smoothstep(0., .4, k)*(1. - smoothstep(1.9, 2.6, k))*.8*smoothstep(4., 8., uT);'); G.add(spores);
+  return { g: G, R: 2.5, cy: 0.05, tangage: 0.2, fixe: 9, maj: (t) => { spores.userData.maj(t); pousse.forEach(([c, d]) => { const k = lisse(d, d + 3.6, t), e = k + 0.05 * Math.sin(k * Math.PI) * Math.sin(k * 7); c.scale.set(0.25 + 0.75 * e, 0.04 + 0.96 * e, 0.25 + 0.75 * e); c.userData.maj(t); }); } };
 };
 
 S.tiktaalik = () => {
@@ -299,11 +322,20 @@ S.tiktaalik = () => {
     cap([0.6, 0.12, 0], [-0.7, 0.08, 0], 0.27, 0.25, A, { k: 0.1 }), cap([0.6, 0.0, 0], [-0.7, -0.03, 0], 0.22, 0.2, B, { k: 0.08 }), cap([-0.7, 0.06, 0], [-1.6, 0.0, 0.12], 0.23, 0.08, A, { k: 0.1 }), cap([-1.6, 0, 0.12], [-2.15, 0.02, 0.38], 0.08, 0.02, A, { k: 0.06 }),
     ell([-1.6, 0.1, 0.14], [0.42, 0.2, 0.025], D, { k: 0.05 }), cap([-0.85, 0.3, 0], [-1.1, 0.38, 0.02], 0.04, 0.02, D, { k: 0.08 })];
   [[0.42, 0.95, 0.15], [-0.75, 0.62, -0.1]].forEach(([x, L, av], n) => { F.push(cap([x, 0.02, 0.2], [x + 0.05, 0.0, 0.2 + L * 0.42], n ? 0.09 : 0.12, 0.075, A, { m: 1, k: 0.05 }), cap([x + 0.05, 0.0, 0.2 + L * 0.42], [x + 0.02 + av, -0.2, 0.2 + L * 0.58], 0.075, 0.055, A, { m: 1, k: 0.03 })); for (let i = 0; i < 6; i++) F.push(cap([x + 0.02 + av, -0.2, 0.2 + L * 0.58], [x + av + 0.14 - i * 0.075, -0.25, 0.2 + L * (0.92 - 0.035 * Math.abs(i - 2))], 0.035, 0.014, D, { m: 1, k: 0.022 })); });
-  const tk = creature(F, { n: 190, rug: 0.38, motif: (c, x, y, z) => { const e = 0.9 + 0.22 * Math.sin(x * 46 + Math.sin(z * 42) * 1.1), k = e * (1 + 0.3 * bruit(x * 5, y * 5, z * 5)); return c.map((v) => v * k); }, onde: { axe: 'z', amp: 0.05, freq: 1.8, vit: 1.5 } });
-  const T = groupe(tk); T.position.set(0.15, -0.79, 0.45); T.rotation.set(0, -0.5, 0.06); G.add(T);
+  const tk = creature(F, { n: 190, rug: 0.38, motif: (c, x, y, z) => { const e = 0.9 + 0.22 * Math.sin(x * 46 + Math.sin(z * 42) * 1.1), k = e * (1 + 0.3 * bruit(x * 5, y * 5, z * 5)); return c.map((v) => v * k); } });
+  const N = [['av', 0.42, 0.95, 0.15], ['ar', -0.75, 0.62, -0.1]].flatMap(([n, x, L, a]) => [1, -1].map((g) => ({ nom: n + g, de: 'corps', p: [x, 0.02, g * 0.2], b: [x + 0.02 + a, -0.2, g * (0.2 + L * 0.85)], r: 0.06, cote: g })));
+  const R = squelette(tk, [{ nom: 'corps', p: [0, 0.05, 0], b: [0.4, 0.05, 0], r: 0.27 }, { nom: 'tete', de: 'corps', p: [0.72, 0.08, 0], b: [1.6, 0.06, 0], r: 0.16 }, ...[[-0.6, 0.06, 0], [-1.05, 0.04, 0.04], [-1.5, 0, 0.1], [-1.85, 0.01, 0.24]].map((p, i, T) => ({ nom: `queue${i}`, de: i ? `queue${i - 1}` : 'corps', p, b: T[i + 1] || [-2.15, 0.02, 0.38], r: [0.24, 0.17, 0.1, 0.04][i] })), ...N], { doux: 0.13, foulee: 0.75 });
+  const T = groupe(R.corps); T.scale.setScalar(0.8); G.add(T);
+  // Il rampe hors de l'eau à la force des nageoires, puis lève la tête pour respirer.
+  const rampe = cheminer(T, R, (x, z) => Math.max(s.h(x, z), -1.16) + 0.16, [[1.0, 0.55], [0.1, 1.05], [-0.85, 0.6], [-0.85, -0.3], [0.2, -0.65]], { v: 0.26, haltes: [[0.98, 4]], elan: 1, avance: 0.6 }, ({ t, u, w, virage, halte }) => {
+    const c = Math.sin(TAU * u), l = halte ? lisse(0.3, 1.5, halte.k) * (1 - lisse(3, 4, halte.k)) : 0;
+    R.os.corps.rotation.set(0.05 * c * w, 0.13 * c * w, 0.05 + 0.1 * l + 0.02 * Math.cos(2 * TAU * u) * w); R.tourner('tete', 0, virage * 0.35 - 0.16 * c * w + 0.12 * Math.sin(t * 0.8) * l, 0.26 * l + 0.02 * Math.sin(t * 1.4));
+    for (let i = 0; i < 4; i++) R.tourner(`queue${i}`, 0, -virage * 0.24 - 0.17 * Math.sin(TAU * u - 0.8 - i * 0.7) * w + 0.05 * Math.sin(t * 0.9 - i * 0.8), -0.02);
+    N.forEach((o, i) => { const g = i % 2 ? -1 : 1, p = u + (i === 0 || i === 3 ? 0 : 0.5), a = Math.sin(TAU * p), b = Math.max(0, Math.cos(TAU * p)); R.os[o.nom].rotation.set(-g * (0.3 * b * w - 0.12 * l * (i < 2)), g * 0.5 * a * w, 0); });
+  });
   const ro = groupe(); for (let i = 0; i < 34; i++) { const a = alea(2.3, 5.6), r = alea(1.5, 2.3), x = Math.cos(a) * r, z = Math.sin(a) * r, h = alea(0.7, 2.0); const t = maille(new THREE.CylinderGeometry(0.018, 0.034, h, 7, 6), mat(['#6f9a4c', '#88ad58', '#567f3f'][i % 3]), { p: [x, s.h(x, z) + h / 2, z], r: [alea(-0.08, 0.08), 0, alea(-0.08, 0.08)] }); ro.add(t); for (let k = 1; k < 5; k++) { const v = fronde(7, 0.2, FEUIL(), 1.15); v.position.set(0, h * (k / 5 - 0.42), 0); t.add(v); } }
   G.add(ro, pierres(s, 16, ['#8a8068', '#a3987a'], [1.2, 2.3], [0.06, 0.2]));
-  return { g: G, R: 2.45, cy: -0.35, tangage: 0.34, jour: { c: '#fff3c8', f: 3.2, ciel: '#dff0d8', sol: '#6a6038', a: 1.5, pos: [3, 5, 4] }, maj: (t) => { tk.userData.maj(t); T.position.y = -0.79 + 0.015 * Math.sin(t * 1.5); w.position.y = -1.08 + 0.01 * Math.sin(t); } };
+  return { g: G, R: 2.45, cy: -0.35, tangage: 0.34, jour: { c: '#fff3c8', f: 3.2, ciel: '#dff0d8', sol: '#6a6038', a: 1.5, pos: [3, 5, 4] }, maj: (t) => { rampe(t); w.position.y = -1.08 + 0.01 * Math.sin(t); } };
 };
 let _f; const FEUIL = () => (_f ||= mat('#8fb85a', { side: THREE.DoubleSide }));
 
@@ -326,12 +358,12 @@ S.carbonifere = () => {
   const aile = (L2, l, ar) => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(L2 * 0.3, l * 0.5, L2 * 0.75, l * 0.55, L2, l * 0.12); sh.bezierCurveTo(L2 * 1.02, -l * 0.25, L2 * 0.7, -l * (ar ? 0.95 : 0.62), L2 * 0.25, -l * (ar ? 0.8 : 0.5)); sh.quadraticCurveTo(L2 * 0.05, -l * 0.3, 0, 0); const g = groupe(maille(new THREE.ShapeGeometry(sh, 20), new THREE.MeshPhysicalMaterial({ color: '#fff3cf', transparent: true, opacity: 0.5, roughness: 0.15, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false })));
     const v = mat('#5a3214'); [[0.34, 0.36], [0.08, 0.16], [-0.2, -0.1], [-0.42, -0.3]].forEach(([a, b]) => g.add(tube([[0, 0, 0], [L2 * 0.4, l * a, 0.003], [L2 * 0.93, l * b * 0.55, 0]], 0.008, v))); return g; };
   const W = []; [[0.42, 1.5, 0.42, 0], [0.2, 1.38, 0.48, 1]].forEach(([x, a, b, ar], n) => [1, -1].forEach((sg) => { const p = groupe(aile(a, b, ar)); const c = p.children[0]; c.rotation.set(Math.PI / 2, 0, 0); c.rotation.set(-Math.PI / 2, 0, -sg * Math.PI / 2); if (sg === 1) { c.scale.y = 1; } else { c.scale.y = -1; } c.rotation.order = 'XYZ'; p.position.set(x, 0.13, sg * 0.06); L.add(p); W.push([p, sg, n]); }));
-  L.scale.setScalar(0.95); G.add(L);
-  return { g: G, R: 2.8, cy: 0.35, tangage: 0.24, jour: { c: '#fff6cf', f: 3.1, ciel: '#e8f4cf', sol: '#4a5a2c', a: 1.6, pos: [3, 6, 5] }, maj: (t) => { vent(t); W.forEach(([p, g, n]) => { p.rotation.x = g * -(0.1 + 0.32 * Math.sin(t * 9 + n * 1.6)); }); L.position.set(0.1 + 0.35 * Math.sin(t * 0.5), 0.35 + 0.12 * Math.sin(t * 0.9), 1.15 + 0.12 * Math.cos(t * 0.5)); L.rotation.set(0.32, 0.55 + 0.25 * Math.sin(t * 0.4), 0.1 + 0.06 * Math.sin(t * 0.7)); } };
+  L.scale.setScalar(0.8); G.add(L); const vol = trajet([[1.2, 0.7], [0.3, 1.55], [-0.9, 1.25], [-0.9, 0.1], [0.45, -0.25]], { v: 1.25, haltes: [[0.1, 2.2], [0.45, 1.6], [0.8, 1.2]], elan: 0.5 });
+  return { g: G, R: 2.8, cy: 0.35, tangage: 0.24, jour: { c: '#fff6cf', f: 3.1, ciel: '#e8f4cf', sol: '#4a5a2c', a: 1.6, pos: [3, 6, 5] }, maj: (t) => { vent(t); W.forEach(([p, g, n]) => { p.rotation.x = g * -(0.1 + 0.32 * Math.sin(t * 9 + n * 1.6)); }); const q = vol(t), a = vol.a(q.pos + 0.5), v = Math.atan2(Math.sin(a - q.cap), Math.cos(a - q.cap)); L.position.set(q.x, 0.55 + 0.35 * Math.sin(t * 0.55) + 0.025 * Math.sin(t * 7), q.z); L.rotation.set(-v * 0.7 * q.w, q.cap + 0.1 * Math.sin(t * 2.3) * (1 - q.w), 0.06 - 0.16 * q.w + 0.05 * Math.sin(t * 1.3), 'YXZ'); } };
 };
 
 const fumee = (x, y, z, h, r, c, n = 16, dx = 0.5, vit = 0.07) => bouffees(n, mat(c, { roughness: 1 }), (o, k, i) => { o.position.set(x + Math.sin(i * 2.3) * r * k + dx * k * k, y + h * k, z + Math.cos(i * 3.1) * r * k); o.scale.setScalar((0.1 + r * k ** 0.7) * (1 - lisse(0.7, 1, k)) + 0.001); o.rotation.y = i; }, { vit });
-const laveMat = () => { const m = new THREE.MeshStandardMaterial({ color: '#200', emissive: '#ff5a14', emissiveIntensity: 1.7, roughness: 0.6 }); return m; };
+const laveMat = () => { const m = new THREE.MeshStandardMaterial({ color: '#200', emissive: '#ff5a14', emissiveIntensity: 1.7, roughness: 0.6 }); return greffer(m, 'coulee', (s) => { s.uniforms.uGrain = GRAIN; s.uniforms.uT = TEMPS; s.vertexShader = 'varying vec2 vLa;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLa = uv;'); s.fragmentShader = 'varying vec2 vLa; uniform highp sampler3D uGrain; uniform float uT;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float a = texture(uGrain, vec3(vLa.x * 1.1 - uT * .05, vLa.y * .35, uT * .015)).w, b = texture(uGrain, vec3(vLa.x * 3.1 - uT * .09, vLa.y * .9, .4)).w; float k = smoothstep(.3, .72, a * .65 + b * .35); totalEmissiveRadiance *= mix(vec3(.16, .05, .03), vec3(1.25, 1.3, 1.2), k); }'); }); };
 
 S.permien = () => {
   const s = socle({ dessus: '#3c2a26', dessus2: '#5a3a2c', flanc: '#2a1a18', relief: 0.18 }), G = groupe(s), lv = laveMat(), M = [];
@@ -349,6 +381,8 @@ S.permien = () => {
   // Crâne de gorgonopsien, prédateur emporté par la crise
   const cr = creature([ell([0, 0.12, 0], [0.3, 0.12, 0.13], '#d8c9ab'), ell([-0.22, 0.15, 0], [0.16, 0.13, 0.17], '#d8c9ab'), ell([-0.13, 0.19, 0.13], [0.07, 0.06, 0.06], '#2a1c16', { creux: 1, m: 1, k: 0.02 }), cap([0.2, 0.08, 0.08], [0.2, -0.1, 0.08], 0.026, 0.006, '#f3e8cf', { m: 1, k: 0.01 }), cap([-0.25, 0.0, 0.1], [0.24, -0.02, 0.05], 0.035, 0.03, '#c9b897', { m: 1, k: 0.02 })], { n: 80, s: 1.35 }); cr.position.set(0.15, s.h(0.15, 1.25) + 0.12, 1.2); cr.rotation.y = -0.5; G.add(cr);
   const cen = points(420, () => ({ p: [alea(-3, 3), alea(-1, 3.4), alea(-2.5, 2.5)], c: ['#ffb060', '#ff7a30', '#ffd9a0'][Math.floor(alea(0, 3))], s: alea(0.25, 0.85) }), 'p.y = mod(p.y + uT*(.12+aG*.25) + 1., 4.4) - 1.; p.x += sin(uT*.6+aG*50.)*.25; al = .8;'); G.add(cen); M.push(cen);
+  // Des paquets de lave jaillissent des cratères et retombent sur les pentes.
+  [[-0.35, 0.72, -0.4, 1, 60, 0], [1.45, -0.13, -0.55, 0.62, 34, 3], [-1.75, -0.38, 0.35, 0.5, 26, 6]].forEach(([x, y, z, e, n, d]) => { let poussee = 0; const b = bouffees(n, new THREE.MeshStandardMaterial({ color: '#200', emissive: '#ff8a2c', emissiveIntensity: 2 }), (o, k, i) => { const a = i * 2.4, v = (0.25 + 0.5 * ((i * 0.618) % 1)) * e, q = 0.45 + 0.55 * poussee; o.position.set(x + Math.cos(a) * v * k * 1.5, y + (3.6 * k * (1 - k) * (0.7 + 0.5 * Math.sin(i * 1.7) ** 2) * q - 0.9 * k * k) * e, z + Math.sin(a) * v * k * 1.5); o.scale.setScalar((0.075 * (1 - k * 0.7)) * Math.sqrt(e) * q); }, { vit: 0.42 }); G.add(b); M.push({ userData: { maj: (t) => { poussee = lisse(-0.3, 0.9, Math.sin(t * 0.7 + d)); b.userData.maj(t); } } }); });
   return { g: G, R: 2.65, cy: 0.35, tangage: 0.26, jour: { c: '#ffb285', f: 2.4, ciel: '#c9583a', sol: '#ff5a1c', a: 1.3, pos: [4, 4, 4] }, maj: (t) => { M.forEach((m) => m.userData.maj(t)); lv.emissiveIntensity = 1.6 + 0.35 * Math.sin(t * 2.1); } };
 };
 
@@ -376,7 +410,7 @@ S.trias = () => {
   const ca = new THREE.Matrix4(), ga = groupe(a), gb = groupe(b);
   [ga, gb].forEach((g, n) => { const l = []; for (let i = 0; i < 60; i++) if ((i % 2 ? 1 : 0) === n) { con.getMatrixAt(i, ca); l.push(ca.clone()); } const q = new THREE.InstancedMesh(con.geometry, mat(n ? '#5f7f3c' : '#4a6a34'), l.length); l.forEach((m, i) => { if (!n) m.elements[12] *= -1; q.setMatrixAt(i, m); }); q.castShadow = true; g.add(q); });
   G.add(ga, gb); G.position.y = -0.55;
-  return { g: G, R: 2.55, cy: -0.3, tangage: 0.55, lacet: 0.35, jour: { c: '#ffd0a8', f: 2.8, ciel: '#e09a78', sol: '#ff5a1c', a: 1.2, pos: [4, 5, 3] }, maj: (t) => { M.forEach((m) => m.userData.maj(t)); const e = 0.16 + 0.1 * Math.sin(t * 0.35); ga.position.x = -e; gb.position.x = e; lv.emissiveIntensity = 1.6 + 0.3 * Math.sin(t * 2.4); } };
+  return { g: G, R: 2.55, cy: -0.3, tangage: 0.55, lacet: 0.35, fixe: 11, jour: { c: '#ffd0a8', f: 2.8, ciel: '#e09a78', sol: '#ff5a1c', a: 1.2, pos: [4, 5, 3] }, maj: (t) => { M.forEach((m) => m.userData.maj(t)); const e = -0.04 + 0.32 * lisse(0.8, 10, t) + 0.012 * Math.sin(t * 0.7); ga.position.x = -e; gb.position.x = e; ga.rotation.z = 0.035 * lisse(0.8, 10, t); gb.rotation.z = -ga.rotation.z; lv.emissiveIntensity = 1.6 + 0.3 * Math.sin(t * 2.4); } };
 };
 
 S.eoraptor = () => {
@@ -388,15 +422,28 @@ S.eoraptor = () => {
       cap([0.32, 1.0, 0.13], [0.36, 0.8, 0.19], 0.045, 0.034, A, { m: 1, k: 0.04 }), cap([0.36, 0.8, 0.19], [0.52, 0.72, 0.17], 0.03, 0.022, A, { m: 1, k: 0.02 })];
     [-0.03, 0, 0.03].forEach((q) => F.push(cap([0.52, 0.72, 0.17 + q * 0.5], [0.6, 0.67, 0.17 + q * 1.3], 0.013, 0.006, D, { m: 1, k: 0.008 })));
     [[1, 0.22, 0.02], [-1, -0.2, 0.09]].forEach(([g, d, l]) => { const z = g * 0.13, K = [0.12 + d * 0.8, 0.68, z * 1.15], C = [-0.12 + d, 0.36 + l, z * 1.1], P = [0.0 + d * 1.15, 0.06 + l, z * 1.1]; F.push(cap([-0.05, 0.98, z * 0.8], K, 0.14, 0.075, A, { k: 0.06 }), cap(K, C, 0.072, 0.032, A, { k: 0.02 }), cap(C, P, 0.03, 0.028, A, { k: 0.015 })); [-0.07, 0, 0.07].forEach((q) => F.push(cap(P, [P[0] + 0.17 - Math.abs(q), P[1] - 0.035, P[2] + q], 0.024, 0.01, D, { k: 0.015 }))); });
-    return creature(F, { n: 210, rug: 0.62, motif: (c, x, y, z) => { const r = y > 0.98 && Math.sin(x * 21) > 0.35 ? 0.55 : 1; return c.map((v) => v * r * (1 + 0.16 * bruit(x * 16, y * 16, z * 16))); }, onde: { axe: 'z', amp: 0.018, freq: 2.2, vit: 2 } });
+    const m = creature(F, { n: 210, rug: 0.62, motif: (c, x, y, z) => { const r = y > 0.98 && Math.sin(x * 21) > 0.35 ? 0.55 : 1; return c.map((v) => v * r * (1 + 0.16 * bruit(x * 16, y * 16, z * 16))); } });
+    const cote = (g, d, l) => { const z = g * 0.13, K = [0.12 + d * 0.8, 0.68, z * 1.15], C = [-0.12 + d, 0.36 + l, z * 1.1], P = [d * 1.15, 0.06 + l, z * 1.1]; return [[-0.05, 0.98, z * 0.8], K, C, P, [P[0] + 0.17, P[1] - 0.035, P[2]]]; }, L = { 1: cote(1, 0.22, 0.02), '-1': cote(-1, -0.2, 0.09) };
+    return squelette(m, [{ nom: 'corps', p: [-0.05, 1.02, 0], b: [0.2, 1.02, 0], r: 0.17 }, { nom: 'cou', de: 'corps', p: [0.32, 1.1, 0], b: [0.66, 1.46, 0], r: 0.08 }, { nom: 'tete', de: 'cou', p: [0.7, 1.55, 0], b: [1.02, 1.55, 0], r: 0.06 },
+      { nom: 'queue1', de: 'corps', p: [-0.45, 1.05, 0], b: [-1.0, 1.12, 0.03], r: 0.1 }, { nom: 'queue2', de: 'queue1', p: [-1.0, 1.12, 0.03], b: [-1.5, 1.16, 0.07], r: 0.05 }, { nom: 'queue3', de: 'queue2', p: [-1.5, 1.16, 0.07], b: [-1.95, 1.2, 0.12], r: 0.02 },
+      ...[1, -1].flatMap((g) => { const Q = L[g]; return [{ nom: `bras${g}`, de: 'corps', p: [0.32, 1.0, g * 0.14], b: [0.56, 0.72, g * 0.17], r: 0.03, cote: g }, ...['cuisse', 'tibia', 'canon', 'pied'].map((n, i) => ({ nom: n + g, de: i ? ['cuisse', 'tibia', 'canon'][i - 1] + g : 'corps', p: Q[i], b: Q[i + 1], r: [0.1, 0.045, 0.03, 0.02][i], cote: g }))]; })],
+    { doux: 0.09, foulee: 1.25, leve: 0.16, appui: 0.58, balance: 0.02, tombe: 0.03, pattes: [1, -1].map((g) => ({ os: ['cuisse', 'tibia', 'canon', 'pied'].map((n) => n + g), pts: L[g], ph: g > 0 ? 0 : 0.5, x0: 0.06, bas: 0.065, plie: -0.7 })) });
   };
-  const e = eo(), E = groupe(e); E.position.set(0.15, s.h(0.2, 0.35) - 0.04, 0.35); E.rotation.y = -0.45; E.scale.setScalar(1.18); G.add(E);
+  const e = eo(), E = groupe(e.corps); E.scale.setScalar(0.86); G.add(E);
   // Morganucodon : un petit parent des mammifères
   const mo = creature([ell([0, 0.12, 0], [0.24, 0.11, 0.1], '#6b4c38'), ell([0.27, 0.16, 0], [0.12, 0.075, 0.07], '#6b4c38'), cap([0.33, 0.145, 0], [0.45, 0.125, 0], 0.045, 0.016, '#8a6750'), ell([0.21, 0.24, 0.055], [0.022, 0.04, 0.035], '#b98a74', { m: 1, k: 0.01 }), ell([0.33, 0.18, 0.05], [0.017, 0.017, 0.012], '#0a0706', { m: 1, k: 0.003 }), cap([-0.2, 0.11, 0], [-0.62, 0.05, 0.16], 0.032, 0.01, '#a97f6c'), cap([0.14, 0.08, 0.07], [0.17, 0.0, 0.09], 0.032, 0.018, '#6b4c38', { m: 1 }), cap([-0.13, 0.08, 0.08], [-0.1, 0, 0.11], 0.045, 0.02, '#6b4c38', { m: 1 })], { n: 110, motif: tache(40, 0.35), s: 1.15 });
   mo.position.set(1.35, s.h(1.35, 1.35) + 0.0, 1.35); mo.rotation.y = 0.5; G.add(mo);
   const v = mat('#6f8f42', { side: THREE.DoubleSide }); [[-1.65, -0.5, 1], [1.55, -0.95, 1.2], [-0.9, -1.55, 0.9], [-1.3, 1.3, 0.55]].forEach(([x, z, k]) => { const t = groupe(maille(new THREE.CylinderGeometry(0.1, 0.17, 0.6, 12), mat('#7a5638', { roughness: 1 }), { p: [0, 0.25, 0] })), f = fronde(14, 0.85, v, 0.95); f.position.y = 0.55; const f2 = fronde(8, 0.7, v, 0.4); f2.position.y = 0.55; t.add(f, f2); t.position.set(x, s.h(x, z), z); t.scale.setScalar(k); G.add(t); });
   G.add(pierres(s, 22, ['#b07a50', '#93603f', '#caa070'], [0.8, 2.35], [0.05, 0.2]));
-  return { g: G, R: 2.4, cy: 0.05, tangage: 0.17, jour: { c: '#fff0cc', f: 3.4, ciel: '#ffe6c0', sol: '#9a5a34', a: 1.4, pos: [3, 5, 4] }, maj: (t) => { e.userData.maj(t); E.rotation.z = 0.02 * Math.sin(t * 1.3); mo.position.x = 1.35 + 0.12 * lisse(0.2, 0.6, Math.sin(t * 0.9)); } };
+  return { g: G, R: 2.4, cy: 0.05, tangage: 0.17, jour: { c: '#fff0cc', f: 3.4, ciel: '#ffe6c0', sol: '#9a5a34', a: 1.4, pos: [3, 5, 4] }, maj: tout(cheminer(E, e, s.h, [[1.05, 0.55], [0.15, 1.25], [-0.85, 0.75], [-0.75, -0.35], [0.35, -0.75]], { v: 0.62, haltes: [[0.02, 3.4], [0.55, 2.4]], avance: 0.55 }, ({ t, u, w, virage, halte }) => {
+    const c = Math.sin(TAU * u), g = halte ? lisse(0, 0.5, halte.k) * (1 - lisse(halte.duree - 0.5, halte.duree, halte.k)) : 0, z = regard(t, 3), guet = halte && !halte.i ? g : 0;
+    e.tourner('corps', 0.03 * c * w, 0.05 * c * w, -0.02 * w - 0.05 * guet); e.tourner('cou', 0, virage * 0.4 + z[0] * 0.5 * g, -0.12 * w + 0.05 * Math.cos(2 * TAU * u) * w - 0.45 * guet); e.tourner('tete', 0, virage * 0.2 + z[0] * 0.8 * g, 0.12 * w - 0.05 * Math.cos(2 * TAU * u) * w + 0.35 * guet + z[1]);
+    ['queue1', 'queue2', 'queue3'].forEach((n, i) => e.tourner(n, 0, -virage * 0.3 + (0.1 + 0.06 * i) * Math.sin(TAU * u - 0.6 * i) * w + 0.07 * Math.sin(t * 1.3 - i * 0.7), 0.03 * Math.sin(t * 0.9 - i)));
+    [1, -1].forEach((q) => e.tourner(`bras${q}`, 0, 0, 0.15 * Math.sin(t * 1.7 + q) + 0.1 * c * w));
+  }), (t) => { // Le petit mammifère trottine par à-coups, puis se fige.
+    const k = t % 11, d = lisse(1.2, 1.9, k) * 0.9 + lisse(4.6, 5.4, k) * 0.9 + lisse(8.4, 9.6, k) * 1.2, a = 0.35 + (t - k) / 11 * 1.35 + d * 0.45, court = lisse(1.2, 1.35, k) * (1 - lisse(1.75, 1.9, k)) + lisse(4.6, 4.75, k) * (1 - lisse(5.25, 5.4, k)) + lisse(8.4, 8.6, k) * (1 - lisse(9.4, 9.6, k)), x = Math.cos(a) * 1.95, z = Math.sin(a) * 1.95;
+    mo.position.set(x, s.h(x, z) + 0.015 * court * Math.abs(Math.sin(t * 22)), z); mo.rotation.set(0, -a - Math.PI / 2 + 0.12 * court * Math.sin(t * 22), 0.06 * court * Math.sin(t * 22 + 1));
+  }) };
 };
 
 S.jurassique = () => {
@@ -405,17 +452,27 @@ S.jurassique = () => {
   const F = [ell([0, 1.12, 0], [0.72, 0.42, 0.36], A, { rot: 0.18 }), ell([0.02, 1.0, 0], [0.62, 0.36, 0.32], B, { k: 0.1, rot: 0.18 }), cap([0.45, 1.32, 0], [0.9, 1.85, 0], 0.27, 0.16, A, { k: 0.14 }), cap([0.9, 1.85, 0], [1.2, 2.55, 0], 0.16, 0.105, A, { k: 0.08 }), cap([1.2, 2.55, 0], [1.38, 3.05, 0], 0.105, 0.085, A, { k: 0.06 }), ell([1.5, 3.12, 0], [0.18, 0.1, 0.095], A, { k: 0.06, rot: -0.2 }), cap([1.55, 3.08, 0], [1.68, 3.02, 0], 0.07, 0.055, A, { k: 0.04 }), ell([1.47, 3.2, 0], [0.07, 0.055, 0.045], A, { k: 0.04 }), ell([1.51, 3.14, 0.083], [0.018, 0.018, 0.012], '#0c0a08', { m: 1, k: 0.004 }), cap([1.7, 2.995, 0.02], [1.5, 3.035, 0.085], 0.007, 0.007, '#38402f', { m: 1, k: 0.004 }),
     cap([-0.55, 1.05, 0], [-1.25, 0.85, 0.05], 0.27, 0.13, A, { k: 0.14 }), cap([-1.25, 0.85, 0.05], [-2.15, 0.72, 0.3], 0.13, 0.015, A, { k: 0.08 })];
   [[0.42, 0.24, 0.12, 1.1], [-0.42, 0.25, -0.1, 0.95]].forEach(([x, z, d, h]) => [1, -1].forEach((g) => { const e = g * d; F.push(cap([x, h, g * z], [x + e * 0.5, 0.52, g * z * 1.05], 0.19, 0.12, A, { k: 0.1 }), cap([x + e * 0.5, 0.52, g * z * 1.05], [x + e, 0.08, g * z * 1.05], 0.115, 0.1, D, { k: 0.05 }), ell([x + e + 0.02, 0.05, g * z * 1.05], [0.135, 0.07, 0.125], D, { k: 0.04 })); }));
-  const sa = creature(F, { n: 210, rug: 0.8, motif: (c, x, y, z) => { const k = (1 + 0.3 * bruit(x * 3.2, y * 3.2, z * 3.2)) * (1 + 0.09 * bruit(x * 24, y * 24, z * 24)) * (Math.sin(y * 6 + x * 5 + bruit(x * 3, y * 3, z * 3) * 2) > 0.55 && y > 1.15 ? 0.72 : 1); return c.map((v) => v * k); }, onde: { axe: 'z', selon: 'x', amp: 0.035, freq: 0.9, vit: 0.9 } });
-  const Q = groupe(sa); Q.position.set(-0.15, s.h(0, 0.2) - 0.03, 0.2); Q.rotation.y = -0.38; Q.scale.setScalar(1.02); G.add(Q);
+  const sa = creature(F, { n: 210, rug: 0.8, motif: (c, x, y, z) => { const k = (1 + 0.3 * bruit(x * 3.2, y * 3.2, z * 3.2)) * (1 + 0.09 * bruit(x * 24, y * 24, z * 24)) * (Math.sin(y * 6 + x * 5 + bruit(x * 3, y * 3, z * 3) * 2) > 0.55 && y > 1.15 ? 0.72 : 1); return c.map((v) => v * k); } });
+  const patte = (x, z, d, h, g) => { const e = g * d; return [[x, h, g * z], [x + e * 0.5, 0.52, g * z * 1.05], [x + e, 0.1, g * z * 1.05], [x + e + 0.12, 0.03, g * z * 1.05]]; }, PA = [['av', 0.42, 0.24, 0.12, 1.1], ['ar', -0.42, 0.25, -0.1, 0.95]].flatMap(([n, x, z, d, h]) => [1, -1].map((g) => [n + g, patte(x, z, d, h, g), g, n === 'av']));
+  const R = squelette(sa, [{ nom: 'corps', p: [0, 1.1, 0], b: [0.3, 1.18, 0], r: 0.36 }, ...[[0.55, 1.4], [0.88, 1.82], [1.1, 2.3], [1.32, 2.9]].map(([x, y], i, T) => ({ nom: `cou${i}`, de: i ? `cou${i - 1}` : 'corps', p: [x, y, 0], b: [...(T[i + 1] || [1.62, 3.1]), 0], r: [0.2, 0.13, 0.09, 0.07][i] })),
+    ...[[-0.6, 1.04, 0], [-1.05, 0.9, 0.04], [-1.5, 0.81, 0.13], [-1.85, 0.76, 0.21]].map((p, i, T) => ({ nom: `queue${i}`, de: i ? `queue${i - 1}` : 'corps', p, b: T[i + 1] || [-2.15, 0.72, 0.3], r: [0.22, 0.13, 0.06, 0.02][i] })),
+    ...PA.flatMap(([n, P, g]) => ['haut', 'bas', 'pied'].map((q, i) => ({ nom: q + n, de: i ? ['haut', 'bas'][i - 1] + n : 'corps', p: P[i], b: P[i + 1], r: [0.13, 0.1, 0.09][i], cote: g })))],
+  { doux: 0.16, foulee: 0.95, appui: 0.7, leve: 0.1, balance: 0.008, tombe: 0.02, pattes: PA.map(([n, P, g, av]) => ({ os: ['haut', 'bas', 'pied'].map((q) => q + n), pts: P, ph: (g > 0 ? 0 : 0.5) + (av ? 0.25 : 0), x0: P[0][0], bas: 0.1, sens: av ? -1 : 1, deroule: 0.5 })) });
+  const Q = groupe(R.corps); Q.scale.setScalar(0.8); G.add(Q);
   const cf = mat('#fff', { roughness: 0.9 });
   const conifere = (x, z, h) => { const t = groupe(maille(new THREE.CylinderGeometry(0.03 * h, 0.055 * h, h * 0.75, 10), mat('#7a5a3c', { roughness: 1 }), { p: [0, h * 0.37, 0] })); t.add(semis(feuille(1, 0.16, 0.5), mat('#fff', { side: THREE.DoubleSide }), 90, (o, i) => { const k = i / 90; o.position.y = h * (0.42 + 0.58 * k); o.rotation.set(1.45 - 0.55 * k, i * 2.4, 0, 'YXZ'); o.scale.setScalar(h * (0.3 * (1 - k * 0.75))); return ['#4f7f3c', '#66954a', '#3f6c34'][i % 3]; })); t.position.set(x, s.h(x, z) - 0.03, z); G.add(t); };
   conifere(1.95, -0.65, 2.7); conifere(-1.35, -1.35, 2.3); conifere(0.55, -1.85, 2.9); conifere(-2.1, -0.2, 1.4);
   const fo = semis(feuille(1, 0.12, 0.5), mat('#fff', { side: THREE.DoubleSide }), 150, (o, i) => { const k = Math.floor(i / 10), a = k * 2.4 + 0.5, r = 1.35 + (k % 4) * 0.27, x = Math.cos(a) * r, z = Math.sin(a) * r; o.position.set(x, s.h(x, z), z); o.rotation.set(0.8, i % 10 / 10 * TAU, 0, 'YXZ'); o.scale.setScalar(0.3 + 0.08 * (k % 3)); return ['#6f9f42', '#86b352'][k % 2]; }); G.add(fo);
+  const va = cheminer(Q, R, s.h, [[1.25, 0.35], [0.35, 1.2], [-0.95, 0.95], [-1.05, -0.25], [0.15, -0.85]], { v: 0.3, haltes: [[0.95, 6]], elan: 1.4, avance: 0.7 }, ({ t, u, w, virage, halte }) => {
+    const mange = halte ? lisse(0.4, 2, halte.k) * (1 - lisse(4.6, 6, halte.k)) : 0, c = Math.sin(TAU * u);
+    R.tourner('corps', 0.025 * c * w, 0.02 * c * w, 0.008 * Math.sin(2 * TAU * u) * w);
+    for (let i = 0; i < 4; i++) { R.tourner(`cou${i}`, 0, virage * 0.22 + 0.07 * Math.sin(t * 0.5 - i * 0.4) + 0.12 * mange, -0.05 * w * Math.sin(2 * TAU * u - i * 0.5) - 0.02 * w - mange * [0.28, 0.24, 0.2, 0.1][i] + 0.02 * Math.sin(t * 0.7 - i)); R.tourner(`queue${i}`, 0, -virage * 0.24 + 0.1 * Math.sin(t * 0.8 - i * 0.7), 0.03 * Math.sin(t * 0.6 - i)); }
+  });
   // Archaeopteryx
   const N = '#23303c', oi = groupe(creature([ell([0, 0, 0], [0.24, 0.11, 0.1], N), cap([0.18, 0.04, 0], [0.34, 0.13, 0], 0.06, 0.045, N), ell([0.4, 0.15, 0], [0.075, 0.055, 0.05], N), cap([0.44, 0.145, 0], [0.55, 0.125, 0], 0.03, 0.012, '#b58a4c', { k: 0.02 }), ell([0.41, 0.17, 0.042], [0.013, 0.013, 0.01], '#f0c040', { m: 1, k: 0.003 }), cap([-0.2, 0, 0], [-0.8, 0.02, 0], 0.045, 0.015, N), ell([-0.68, 0.02, 0], [0.32, 0.015, 0.12], '#3d5564', { k: 0.02 }), cap([-0.08, -0.08, 0.05], [-0.28, -0.14, 0.06], 0.03, 0.013, '#b58a4c', { m: 1 })], { n: 100, rug: 0.6 }));
   const AI = [1, -1].map((g) => { const w = groupe(), f = mat('#2c3f4e', { side: THREE.DoubleSide }), f2 = mat('#d8dcd0', { side: THREE.DoubleSide }); w.add(maille(new THREE.CapsuleGeometry(0.03, 0.62, 4, 8), mat(N), { p: [0.05, 0, g * 0.32], r: [Math.PI / 2, 0, 0] })); for (let i = 0; i < 13; i++) { const k = i / 12, p = maille(feuille(0.34 + 0.22 * k, 0.06, 0.05), i % 4 === 3 ? f2 : f, { p: [0.06 - 0.03 * k, 0.004 * i, g * (0.06 + 0.6 * k)] }); p.rotation.set(-Math.PI / 2, 0, g * (Math.PI / 2 * 1 + 0) - g * 0.0 + 0, 'XYZ'); p.rotation.set(Math.PI / 2, 0, Math.PI / 2 - g * (k ** 2) * 1.05); w.add(p); } w.position.set(0.05, 0.05, g * 0.06); oi.add(w); return [w, g]; });
   oi.scale.setScalar(0.95); G.add(oi);
-  return { g: G, R: 2.75, cy: 0.42, tangage: 0.14, jour: { c: '#fff6d8', f: 3.2, ciel: '#dff2ea', sol: '#6a7a3c', a: 1.6, pos: [3, 6, 5] }, maj: (t) => { sa.userData.maj(t); Q.rotation.z = 0.012 * Math.sin(t * 0.7); AI.forEach(([w, g]) => { w.rotation.x = -g * (0.15 + 0.6 * Math.sin(t * 6)); }); const a = t * 0.4 + 2.6; oi.position.set(-0.85 + 0.7 * Math.cos(a), 2.05 + 0.16 * Math.sin(t * 0.8) + 0.05 * Math.sin(t * 6 + 2), 0.9 + 0.35 * Math.sin(a)); oi.rotation.set(0.25, -0.25 + 0.2 * Math.sin(a), 0.12); } };
+  return { g: G, R: 2.75, cy: 0.42, tangage: 0.14, jour: { c: '#fff6d8', f: 3.2, ciel: '#dff2ea', sol: '#6a7a3c', a: 1.6, pos: [3, 6, 5] }, maj: (t) => { va(t); AI.forEach(([w, g]) => { w.rotation.x = -g * (0.15 + 0.6 * Math.sin(t * 6)); }); const a = t * 0.4 + 2.6; oi.position.set(-0.85 + 0.7 * Math.cos(a), 2.05 + 0.16 * Math.sin(t * 0.8) + 0.05 * Math.sin(t * 6 + 2), 0.9 + 0.35 * Math.sin(a)); oi.rotation.set(0.25, -0.25 + 0.2 * Math.sin(a), 0.12); } };
 };
 
 S.fleur = () => {
@@ -430,10 +487,10 @@ S.fleur = () => {
   const fe = mat('#3f7f46', { side: THREE.DoubleSide, roughness: 0.35 }), ff = groupe(); [[0.1, -0.75, 0.6, 1.25], [0.05, -0.95, 2.6, 1.15], [0.02, -1.2, 4.4, 1.3], [0, -1.5, 5.6, 1.05], [0, -1.7, 1.5, 1.1]].forEach(([x, y, a, i]) => { const pv = new THREE.Group(), p = maille(feuille(1.7, 0.42, 0.35), fe); p.rotation.x = i; pv.position.set(x, y, -0.1); pv.rotation.y = a; pv.add(p); ff.add(pv); });
   // Coléoptère pollinisateur
   const bt = groupe(creature([ell([0, 0.1, 0], [0.2, 0.11, 0.14], '#1f6a5c'), cap([0.16, 0.2, 0], [-0.2, 0.17, 0], 0.008, 0.008, '#0c2a26', { k: 0.006 }), ell([0.2, 0.09, 0], [0.08, 0.075, 0.1], '#14463e'), ell([0.29, 0.08, 0], [0.055, 0.05, 0.06], '#0f2f2a')], { n: 70, rug: 0.16 })); const pt = mat('#0c1f1c'); [1, -1].forEach((g) => { [-0.09, 0.03, 0.15].forEach((x) => bt.add(tube([[x, 0.06, g * 0.08], [x + 0.01, 0.11, g * 0.2], [x - 0.02, 0, g * 0.27]], 0.01, pt))); bt.add(tube([[0.32, 0.1, g * 0.02], [0.42, 0.17, g * 0.08], [0.5, 0.15, g * 0.14]], 0.007, pt)); });
-  const bp = new THREE.Group(); bp.add(bt); bt.scale.setScalar(0.95); fl.add(bp);
+  const bp = new THREE.Group(); bp.add(bt); bt.scale.setScalar(0.8); fl.add(bp); const marche = trajet([[0.55, 0.75], [0.1, 1.15], [-0.45, 0.95], [-0.25, 0.6], [0.2, 0.5]], { v: 0.16, haltes: [[0.05, 2], [0.5, 2.6]], elan: 0.4 });
   G.add(fl, tg, ff);
   const po = points(110, () => ({ p: [alea(-2.4, 2.4), alea(-1.6, 2.4), alea(-1.8, 1.8)], c: '#fff3b0', s: alea(0.35, 0.9) }), 'p.x += sin(uT*.3+aG*30.)*.4; p.y += sin(uT*.25+aG*50.)*.3; al = .75;', { additif: false }); G.add(po);
-  return { g: G, R: 2.15, cy: 0.05, tangage: 0.5, jour: { c: '#fff6e6', f: 2.9, ciel: '#fff0f0', sol: '#c06a78', a: 1.7, pos: [3, 6, 3] }, maj: (t) => { po.userData.maj(t); P.forEach(([p, i, n]) => { p.rotation.x = i + 0.03 * Math.sin(t * 0.9 + n * 0.7); }); bt.position.set(-0.3 + 0.06 * Math.sin(t * 0.6), 0.3, 1.05 + 0.1 * Math.sin(t * 0.4)); bt.rotation.set(-0.35, 1.5 + 0.2 * Math.sin(t * 0.5), 0); } };
+  return { g: G, R: 2.15, cy: 0.05, tangage: 0.5, fixe: 9, jour: { c: '#fff6e6', f: 2.9, ciel: '#fff0f0', sol: '#c06a78', a: 1.7, pos: [3, 6, 3] }, maj: (t) => { po.userData.maj(t); P.forEach(([p, i, n]) => { const e = lisse(0.4 + (2 - Math.floor(n / 9)) * 0.7 + (n % 3) * 0.15, 4.6 + (2 - Math.floor(n / 9)) * 0.7, t); p.rotation.x = i * (0.12 + 0.88 * e) + 0.03 * Math.sin(t * 0.9 + n * 0.7); }); const q = marche(t), pas = q.w * Math.sin(t * 16); bp.visible = t > 4.5; const av = lisse(4.5, 6.5, t), rr = Math.hypot(q.x, q.z); bt.position.set(q.x, 0.31 + 0.12 * (rr - 0.6) + 2.2 * (1 - av) + 0.005 * Math.abs(pas), q.z + 1.6 * (1 - av)); bt.rotation.set(0.03 * pas, q.cap + 0.05 * pas, 0.12, 'YXZ'); } };
 };
 
 S.asteroide = () => {
@@ -442,19 +499,23 @@ S.asteroide = () => {
   const roc = maille(caillou(0.17, 4, 0.4), mat('#5a4238', { roughness: 1, emissive: '#ff5a1c', emissiveIntensity: 0.35 }), { ombre: false });
   const tr = points(700, () => { const k = alea() ** 1.4; return { p: [alea(-1, 1) * 0.16 * (1 - k * 0.5), k * 2.2, alea(-1, 1) * 0.16 * (1 - k * 0.5)], c: ['#fff0c0', '#ffb050', '#ff6a24'][Math.min(2, Math.floor(k * 3.4))], s: (1 - k) * 2.6 + 0.5 }; }, 'p.x += sin(uT*14.+aG*90.)*.03; p.y += fract(aG*9.+uT*1.5)*.25; al = .75*(1.-position.y/2.3);');
   tr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-  const ec = halo('#fff0d0', 1, 0), feu = halo('#ff7a2c', 1, 0);
+  const feu = halo('#ff7a2c', 1, 0);
   const Q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
-  const onde = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 10, 90), new THREE.MeshBasicMaterial({ color: '#ffc080', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); onde.quaternion.copy(Q);
-  const ej = points(1500, () => { const a = alea(0, TAU), e = alea(0.35, 1.25), v = alea(0.5, 1.7), q = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)).multiplyScalar(v).applyQuaternion(Q); return { p: q.toArray(), c: ['#ffd9a0', '#ff8a3c', '#ff5a24', '#fff'][Math.floor(alea(0, 4))], s: alea(0.5, 1.7) }; }, `float k = max(0., mod(uT,13.)-3.4); vec3 q = vec3(${im.toArray().map((v) => v.toFixed(4))}); float d = k*1.25; vec3 w = q + p*d - normalize(q)*d*d*.16; float L = length(w); p = L < 1.77 ? w/L*1.77 : w; al = step(.001,k)*(1.-smoothstep(4.5,8.5,k));`);
-  const voile = new THREE.Mesh(sph(1.8, 64, 44), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, c: { value: n } }, vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 vP; uniform float k; uniform vec3 c; void main(){ float a = acos(clamp(dot(vP,c),-1.,1.)); float b = 1.-smoothstep(k-.35, k, a + .12*sin(vP.x*14.)*sin(vP.y*11.)*sin(vP.z*13.)); gl_FragColor = vec4(mix(vec3(.2,.1,.07), vec3(1.,.38,.1), exp(-a*(2.+k*2.5))), b*.86); }' }));
-  G.add(roc, tr, ec, feu, onde, ej, voile, etoiles(420));
-  ec.position.copy(im).multiplyScalar(1.03); feu.position.copy(im).multiplyScalar(1.02);
-  return { g: G, R: 2.5, cy: 0.15, tangage: 0.12, fixe: 2.6, maj: (t) => {
-    const k = t % 13, a = k / 3.4, q = Math.max(0, k - 3.4); p.userData.maj(t); ej.userData.maj(t); tr.userData.maj(t);
+  const ej = points(3200, () => { const a = alea(0, TAU), e = alea(0.35, 1.25), v = alea(0.5, 1.7), q = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)).multiplyScalar(v).applyQuaternion(Q); return { p: q.toArray(), c: ['#ffd9a0', '#ff8a3c', '#ff5a24', '#fff'][Math.floor(alea(0, 4))], s: alea(0.5, 1.7) }; }, `float k = max(0., mod(uT,20.)-3.4); vec3 q = vec3(${im.toArray().map((v) => v.toFixed(4))}); float d = k*.62; vec3 w = q + p*d - normalize(q)*d*d*.16; float L = length(w); p = L < 1.77 ? w/L*1.77 : w; al = step(.001,k)*(1.-smoothstep(5.,11.,k)); vC = mix(aC, vec3(.35,.12,.07), smoothstep(1.5,7.,k)*.8);`);
+  const voile = new THREE.Mesh(sph(1.8, 64, 44), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, q: { value: 0 }, c: { value: n } }, vertexShader: 'varying vec3 vP, vN; void main(){ vP = normalize(position); vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `varying vec3 vP, vN; uniform float k, q; uniform vec3 c; ${BRUIT_GLSL} ${BRAISE_GLSL} void main(){ float a = acos(clamp(dot(vP,c),-1.,1.)), f = fbm(vP*4.), d = a + (f-.5)*.55, b = 1.-smoothstep(k-.22, k, d);
+      // Le cratère reste en fusion, un front brûlant court sur la planète, la poussière noircit le ciel.
+      float front = smoothstep(k-.34, k-.05, d)*b*(1.-smoothstep(.6, 2.9, k)), trou = 1.-smoothstep(.1, .42, a + (f-.5)*.2), h = max(front*.8, trou*(1.05 - .055*q));
+      vec3 p = mix(vec3(.13,.085,.07), vec3(.3,.2,.16), fbm(vP*vec3(3.,6.,3.) + vec3(q*.05,0.,0.))); p *= .35 + .8*max(0., vN.z*.5 + vN.x*.5); gl_FragColor = vec4(mix(p, braise(h, f), smoothstep(.08, .4, h)), b*mix(.55, .95, smoothstep(0., 6., q)));
+      #include <colorspace_fragment>
+      }` }));
+  G.add(roc, tr, feu, ej, voile, etoiles(420)); let vo = 1;
+  feu.position.copy(im).multiplyScalar(1.02);
+  return { g: G, R: 2.5, cy: 0.15, tangage: 0.12, fixe: 7, voile: () => vo, maj: (t) => {
+    const k = t % 20, a = k / 3.4, q = Math.max(0, k - 3.4); p.userData.maj(t); ej.userData.maj(t); tr.userData.maj(t); vo = Math.min(lisse(0, 0.6, k), 1 - lisse(19, 19.9, k));
     const pos = im.clone().addScaledVector(dir, Math.max(0, 1 - a) * 3.0); roc.position.copy(pos); tr.position.copy(pos); roc.rotation.set(t, t * 1.3, 0); roc.visible = tr.visible = k < 3.4;
-    ec.force.value = q > 0 ? 2.4 * Math.exp(-q * 1.3) : 0; ec.scale.setScalar(1 + 6 * lisse(0, 0.6, q)); feu.force.value = q > 0 ? 1.4 * Math.exp(-q * 0.35) : 0; feu.scale.setScalar(0.6 + 2 * lisse(0, 1.5, q));
-    const f = Math.min(1.5, q * 0.6); onde.visible = q > 0 && f < 1.5; onde.position.copy(n).multiplyScalar(1.79 * Math.cos(f)); onde.scale.setScalar(Math.max(0.001, 1.79 * Math.sin(f))); onde.material.opacity = Math.max(0, 1 - f / 1.5);
-    voile.material.uniforms.k.value = q * 0.42 * (1 - lisse(8.6, 9.6, q)); } };
+    feu.force.value = 0.55 * lisse(0, 0.9, q) * Math.exp(-q * 0.22); feu.scale.setScalar(0.5 + 2.1 * lisse(0, 3, q));
+    voile.material.uniforms.k.value = q * 0.44; voile.material.uniforms.q.value = q; voile.visible = q > 0; } };
 };
 
 S.primate = () => {
@@ -467,37 +528,53 @@ S.primate = () => {
   const q = [[-0.5, 0.0], [-0.85, -0.12], [-1.15, -0.5], [-1.2, -0.95], [-1.0, -1.35], [-0.68, -1.45], [-0.52, -1.25]]; q.slice(1).forEach((p, i) => F.push(cap([...q[i], 0.05 + i * 0.09], [...p, 0.14 + i * 0.09], i < 4 ? 0.05 : 0.062, i < 3 ? 0.05 : 0.066, i > 3 ? D : A, { k: 0.03 })));
   const an = groupe(creature(F, { n: 200, rug: 0.95, motif: (c, x, y, z) => c.map((v) => v * (1 + 0.32 * bruit(x * 34, y * 22, z * 34))) })), ir = new THREE.MeshPhysicalMaterial({ color: '#e08a1c', roughness: 0.08, clearcoat: 1 }), pu = new THREE.MeshPhysicalMaterial({ color: '#080504', roughness: 0.05, clearcoat: 1 });
   [1, -1].forEach((s) => an.add(maille(sph(0.082), ir, { p: [0.588, 0.605, s * 0.126] }), maille(sph(0.05), pu, { p: [0.632, 0.61, s * 0.138] }), maille(sph(0.011, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), { p: [0.675, 0.635, s * 0.145], ombre: false })));
+  const corps = an.children[0], yeux = an.children.slice(1); an.remove(corps); const lid = mat(D, { roughness: 0.9 }), paup = [1, -1].map((s) => maille(sph(0.089), lid, { p: [0.588, 0.605, s * 0.126] }));
+  const R = squelette(corps, [{ nom: 'corps', p: [-0.2, 0.1, 0], b: [0.1, 0.2, 0], r: 0.24 }, { nom: 'tete', de: 'corps', p: [0.24, 0.36, 0], b: [0.42, 0.56, 0], r: 0.22 },
+    ...q.slice(1, -1).map((p, i, T) => ({ nom: `queue${i}`, de: i ? `queue${i - 1}` : 'corps', p: [...(i ? T[i - 1] : q[0]), 0.05 + i * 0.09], b: [...p, 0.14 + i * 0.09], r: 0.05 })),
+    ...[1, -1].flatMap((g) => [[['bras', 0.2, 0.2, 0.17, 0.07], ['avant', 0.42, -0.02, 0.27, 0.045], ['main', 0.5, -0.3, 0.17, 0.02], [, 0.52, -0.44, 0.17]], [['cuisse', -0.34, 0.03, 0.17, 0.11], ['tibia', -0.02, 0, 0.33, 0.055], ['canon', -0.3, -0.24, 0.27, 0.035], ['pied', -0.02, -0.33, 0.2, 0.025], [, 0.08, -0.42, 0.21]]].flatMap((T) => T.slice(0, -1).map((o, i) => ({ nom: o[0] + g, de: i ? T[i - 1][0] + g : 'corps', p: [o[1], o[2], o[3] * g], b: [T[i + 1][1], T[i + 1][2], T[i + 1][3] * g], r: o[4], cote: g }))))],
+  { doux: 0.07, foulee: 0.42, appui: 0.62, leve: 0.09, balance: 0.012, tombe: 0.01, pattes: [1, -1].flatMap((g) => [{ os: [`bras${g}`, `avant${g}`, `main${g}`], pts: [[0.2, 0.2], [0.42, -0.02], [0.5, -0.3], [0.52, -0.44]], ph: g > 0 ? 0.25 : 0.75, deroule: 0.4 }, { os: ['cuisse', 'tibia', 'canon', 'pied'].map((n) => n + g), pts: [[-0.34, 0.03], [-0.02, 0], [-0.3, -0.24], [-0.02, -0.33], [0.08, -0.42]], ph: g > 0 ? 0 : 0.5, plie: -0.2, deroule: 0.4 }]) });
+  an.add(R.corps); [...yeux, ...paup].forEach((x) => R.lier('tete', x));
   an.position.set(-0.1, 0.17, 0.02); an.scale.setScalar(1.3); an.rotation.y = -0.25;
+  // Il avance sur la branche, tend la main vers les fruits, puis revient.
+  const vivre = (t) => {
+    const k = t % 16, d = 0.5 * (lisse(2.2, 5, k) - lisse(11.5, 14.6, k)), w = Math.max(lisse(2.2, 2.7, k) * (1 - lisse(4.4, 5, k)), lisse(11.5, 12, k) * (1 - lisse(14, 14.6, k))), a = lisse(6, 7, k) * (1 - lisse(9.4, 10.4, k)), z = regard(t, 5, 1 - 0.7 * a), c = Math.sin(TAU * d / 0.55);
+    an.position.set(-0.45 + d * 0.97, 0.17 + 0.012 * Math.sin(t * 1.9) - 0.02 * d, 0.02 + d * 0.24); R.pattes(d / 0.55, w, R.hauteur(d / 0.55, w));
+    R.tourner('corps', 0.04 * c * w, 0.05 * c * w, 0.1 * a + 0.012 * Math.sin(t * 1.9)); R.tourner('tete', 0.12 * z[0], z[0] * 1.1 - 0.15 * a, z[1] - 0.1 * a);
+    if (a > 0) { const f = 0.12 * Math.sin(t * 5) * a; R.os.bras1.rotation.z += a * 0.75; R.os.avant1.rotation.z += a * 0.35 + f; R.os.main1.rotation.z += a * 0.3 - f; }
+    for (let i = 0; i < 5; i++) R.tourner(`queue${i}`, 0.1 * Math.sin(t * 1.1 - i * 0.6), 0, 0.09 * Math.sin(t * 0.9 - i * 0.7) + 0.05 * w * c);
+    const cl = t % 3.7, f = cl < 0.14 || (cl > 0.3 && cl < 0.42 && t % 2 > 1); paup.forEach((x) => { x.visible = f; });
+  };
   const vert = mat('#fff', { side: THREE.DoubleSide, roughness: 0.55 }), vent = onduler(vert, { axe: 'x', selon: 'y', amp: 0.05, freq: 1.4, vit: 1.3, depuis: 0 });
   const fe = semis(feuille(1, 0.27, 0.25), vert, 95, (o, i) => { const z = [[2.2, -0.2, -0.05, 0.75], [-1.55, 0.85, -0.6, 0.65], [1.75, -1.3, 0.4, 0.55], [-2.3, -0.65, -0.1, 0.6]][i % 4]; o.position.set(z[0] + alea(-1, 1) * z[3], z[1] + alea(-0.6, 0.6) * z[3], z[2] + alea(-1, 1) * z[3]); o.rotation.set(alea(0.8, 2.3), alea(0, TAU), alea(-0.4, 0.4), 'YXZ'); o.scale.setScalar(alea(0.35, 0.72)); return ['#4f9440', '#6cb04c', '#3d7c3a', '#8cc25a'][(i >> 2) % 4]; });
   const fr = semis(sph(0.1, 18, 14), mat('#d8432f', { roughness: 0.3 }), 9, (o, i) => { const z = i % 2 ? [2.0, -0.45, 0.1] : [1.7, -1.45, 0.45]; o.position.set(z[0] + alea(-0.25, 0.25), z[1] + alea(-0.2, 0.1), z[2] + alea(-0.2, 0.2)); o.scale.setScalar(alea(0.7, 1.1)); });
   G.add(br, an, fe, fr);
-  return { g: G, R: 1.95, cy: -0.05, tangage: 0.1, lacet: 0.35, jour: { c: '#fff8d8', f: 2.9, ciel: '#e0f4cc', sol: '#3f6a34', a: 1.7, pos: [4, 5, 4] }, maj: (t) => { vent(t); an.rotation.z = 0.015 * Math.sin(t * 1.4); an.rotation.y = -0.25 + 0.12 * Math.sin(t * 0.45); } };
+  return { g: G, R: 1.95, cy: -0.05, tangage: 0.1, lacet: 0.35, jour: { c: '#fff8d8', f: 2.9, ciel: '#e0f4cc', sol: '#3f6a34', a: 1.7, pos: [4, 5, 4] }, maj: (t) => { vent(t); vivre(t); } };
 };
 
 /* ---------- Humains ---------- */
 
 const poser = (x, s, a, b, r) => { x.position.set(a, s.h(a, b) - 0.01, b); x.rotation.y = r; return x; };
 const SAV = { c: '#fff6e0', f: 3.9, ciel: '#ffffff', sol: '#c9a47c', a: 2.1, pos: [3.5, 5, 4] };
-const flotte = (o, s, y0) => (t) => { o.scale.y = o.userData.h * (1 + 0.004 * Math.sin(t * 1.7)); o.rotation.z = 0.008 * Math.sin(t * 0.9); };
-const vivant = (o) => { o.userData.h = o.scale.y; return flotte(o); };
+const vivant = (o, n = 0, k = 1) => (t) => o.animer(t, { regard: regard(t, n, k) });
 
 S.toumai = () => {
   const s = socle({ dessus: '#93a055', dessus2: '#b09a5c', flanc: '#7a5a3c', relief: 0.12 }), G = groupe(s);
   const h = poser(hominine({ h: 2.35, jambe: 0.4, bras: 0.5, penche: 0.32, crane: 0.82, front: 1.5, museau: 1.1, peau: '#4a3026', poil: '#2c1d15', velu: 1, cheveux: 0.3, large: 1.12 }), s, 0.35, 0.55, -0.55); G.add(h);
   const a = arbreRond(3.0); a.position.set(-1.25, s.h(-1.25, -0.5), -0.55); const b = arbreRond(2.2, ['#6b9440', '#86a84e']); b.position.set(1.55, s.h(1.55, -1.1), -1.1); G.add(a, b);
   const e = herbe(s, 420, ['#a8b45a', '#c4bd6c', '#87a04a'], [0.4, 2.4], 0.3), w = eau(-1.12, 0.62, '#5f9ab0', 0.85); w.position.set(1.5, s.h(1.5, 1.2) + 0.07, 1.15); w.scale.set(1, 1, 0.7); G.add(e, w, pierres(s, 12, '#a08a68', [1.2, 2.3], [0.05, 0.16]));
-  return { g: G, R: 2.35, cy: 0.1, tangage: 0.14, jour: SAV, maj: tout(e, vivant(h)) };
+  return { g: G, R: 2.35, cy: 0.1, tangage: 0.14, jour: SAV, maj: tout(e, promener(h, s, [[0.95, 0.25], [0.3, 1.25], [-0.95, 1.3], [-1.75, 0.5], [-0.45, 0.05]], { haltes: [[0.06, 3.2], [0.55, 2.6]], halte: (p, k, t) => (p.i ? { plie: 0.35 * k, gestes: { 1: [0.5, 0.75 + 0.12 * Math.sin(t * 3), 0, k] }, regard: [0.2 * k, -0.35 * k] } : {}) })) };
 };
 
 S.lucy = () => {
   const s = socle({ dessus: '#b9aa95', dessus2: '#a3937e', flanc: '#7a5a44', relief: 0.06 }), G = groupe(s);
   const P = { jambe: 0.43, bras: 0.45, penche: 0.12, crane: 0.88, front: 1.1, museau: 0.95, peau: '#5c3c2c', poil: '#3f2a1d', velu: 0.8, cheveux: 0.35, large: 1.08 };
   const a = poser(hominine({ ...P, h: 2.15 }), s, 0.7, 0.5, -0.35), b = poser(hominine({ ...P, h: 1.45, crane: 0.98 }), s, 0.35, 1.25, -0.35); G.add(a, b);
-  const pas = semis(sph(1, 16, 10), mat('#75634f', { roughness: 1 }), 26, (o, i) => { const l = i % 2, j = Math.floor(i / 2), pt = i >= 14, d = (pt ? 0.35 : 0.4) + j % 7 * (pt ? 0.3 : 0.4), u = 0.35, x0 = pt ? 0.35 : 0.7, z0 = pt ? 1.25 : 0.5, x = x0 - Math.cos(u) * d + Math.sin(u) * (l ? 0.12 : -0.12), z = z0 - Math.sin(u) * d - Math.cos(u) * (l ? 0.12 : -0.12); const k = pt ? 0.7 : 1; o.position.set(x + (l ? 0.12 : 0), s.h(x, z) + 0.004, z); o.rotation.y = -u; o.scale.set(0.15 * k, 0.012, 0.065 * k); if (Math.hypot(x, z) > 2.35) o.scale.setScalar(0.0001); }, { ombre: false }); G.add(pas);
+  const tour = [[1.2, 0.35], [0.75, 1.35], [-0.6, 1.55], [-1.65, 0.75], [-0.6, 0.05], [0.4, -0.25]], suivre = trajet(tour, { v: 1 }), petit = trajet(tour.map(([x, z]) => [x * 0.86, z * 0.86 + 0.06]), { v: 1 });
+  // Des traces de pas tout le long du trajet, comme celles de Laetoli.
+  const pas = semis(sph(1, 16, 10), mat('#75634f', { roughness: 1 }), 62, (o, i) => { const pt = i >= 30, j = pt ? i - 30 : i, q = (pt ? petit : suivre)(j * (pt ? 0.23 : 0.31)), l = (j % 2 ? 1 : -1) * (pt ? 0.045 : 0.065), k = pt ? 0.62 : 0.9, x = q.x + Math.sin(q.cap) * l, z = q.z + Math.cos(q.cap) * l; o.position.set(x, s.h(x, z) + 0.004, z); o.rotation.y = q.cap; o.scale.set(0.15 * k, 0.012, 0.06 * k); }, { ombre: false }); G.add(pas);
   const v = maille(new THREE.ConeGeometry(1.05, 1.25, 48, 8), mat('#7d6858', { roughness: 1 }), { p: [-1.05, -0.5, -1.35] }), f = fumee(-1.05, 0.1, -1.35, 1.6, 0.34, '#a8978a', 12, 0.7, 0.05); G.add(v, f);
   const ac = acacia(1.7); ac.position.set(1.6, s.h(1.6, -1.1), -1.1); G.add(ac); const e = herbe(s, 130, ['#c9b46a', '#b0a05c'], [1.7, 2.4], 0.24); G.add(e);
-  return { g: G, R: 2.45, cy: -0.1, tangage: 0.24, jour: SAV, maj: tout(e, f, vivant(a), vivant(b)) };
+  return { g: G, R: 2.45, cy: -0.1, tangage: 0.24, jour: SAV, maj: tout(e, f, promener(a, s, tour, { haltes: [[0.05, 3]], v: 0.3 }), promener(b, s, tour.map(([x, z]) => [x * 0.86, z * 0.86 + 0.06]), { haltes: [[0.05, 3]], v: 0.27, derriere: 0.75, n: 3 })) };
 };
 
 const biface = (c = '#8a8f94') => creature([ell([0, 0, 0], [0.5, 0.7, 0.15], c), cap([0, 0.2, 0], [0, 0.85, 0], 0.27, 0.05, c, { k: 0.2 })], { n: 80, rug: 0.4, motif: (q, x, y, z) => { const k = 0.72 + 0.5 * (h3b(Math.floor(x * 7 + Math.sin(y * 5)), Math.floor(y * 6 + x * 2), z > 0 ? 1 : 0)); return q.map((v) => v * k); } });
@@ -506,20 +583,22 @@ const h3b = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) 
 S.habilis = () => {
   const s = socle({ dessus: '#c2935a', dessus2: '#ad7c48', flanc: '#80502f', relief: 0.1 }), G = groupe(s);
   const h = hominine({ h: 3.15, bras: 0.42, penche: 0.42, crane: 0.95, front: 0.95, museau: 0.65, peau: '#6b4430', poil: '#33221a', velu: 0.35, cheveux: 0.6, pose: 'accroupi', large: 1.05 }); poser(h, s, -0.35, 0.2, -0.45); G.add(h);
-  const st = mat('#9aa0a2', { roughness: 0.6, flatShading: true }), m = h.mains; h.add(maille(caillou(0.036, 1, 0.5), st, { p: [m[1][0] + 0.03, m[1][1] - 0.02, m[1][2] - 0.01] }), maille(caillou(0.042, 1, 0.5), mat('#6f5a50', { roughness: 0.6, flatShading: true }), { p: [m[-1][0] + 0.03, m[-1][1] - 0.035, m[-1][2] + 0.015] }));
+  const st = mat('#9aa0a2', { roughness: 0.6, flatShading: true }), m = h.mains; h.prendre(1, maille(caillou(0.036, 1, 0.5), st, { p: [m[1][0] + 0.03, m[1][1] - 0.02, m[1][2] - 0.01] })); h.prendre(-1, maille(caillou(0.042, 1, 0.5), mat('#6f5a50', { roughness: 0.6, flatShading: true }), { p: [m[-1][0] + 0.03, m[-1][1] - 0.035, m[-1][2] + 0.015] }));
   const ec = semis(caillou(1, 0, 0.6), st, 34, (o) => { const a = alea(0, TAU), r = 0.1 + 0.75 * alea(), x = 0.8 + Math.cos(a) * r, z = 0.75 + Math.sin(a) * r; o.position.set(x, s.h(x, z) + 0.02, z); o.scale.set(alea(0.04, 0.12), 0.025, alea(0.04, 0.09)); o.rotation.y = alea(0, 6); }); G.add(ec);
+  const vol = semis(caillou(1, 0, 0.6), st, 7, () => {}); h.updateMatrixWorld(true); const choc = h.localToWorld(new THREE.Vector3(m[1][0] + 0.04, m[1][1] - 0.04, 0)); G.add(vol);
   const os = groupe(); [[1.35, 0.15, 0.4], [1.2, 1.35, 1.6], [0.35, 1.55, 2.6]].forEach(([x, z, r]) => { const b = creature([cap([-0.3, 0, 0], [0.3, 0, 0], 0.045, 0.045, '#eadfc6'), ell([-0.33, 0, 0.045], [0.07, 0.06, 0.06], '#eadfc6', { m: 1 }), ell([0.33, 0, 0.045], [0.07, 0.06, 0.06], '#eadfc6', { m: 1 })], { n: 50 }); b.position.set(x, s.h(x, z) + 0.05, z); b.rotation.y = r; os.add(b); }); G.add(os);
   const a = acacia(2.8); a.position.set(-1.35, s.h(-1.35, -1.1), -1.1); const e = herbe(s, 260, ['#d0ad5c', '#b89a50', '#a5a050'], [1.5, 2.4], 0.34); G.add(a, e, pierres(s, 16, ['#94785c', '#ab8c6a'], [1.3, 2.3], [0.07, 0.22]));
-  return { g: G, R: 2.4, cy: -0.1, tangage: 0.22, jour: SAV, maj: (t) => { tout(e, vivant(h))(t); } };
+  return { g: G, R: 2.4, cy: -0.1, tangage: 0.22, jour: SAV, maj: (t) => { e.userData.maj(t); const k = t % 7.5, q = k < 5 ? (k / 1.25) % 1 : 0, f = k < 5 ? lisse(0.05, 0.55, q) * (1 - lisse(0.6, 0.68, q)) : 0, pause = lisse(5, 5.6, k) * (1 - lisse(6.9, 7.5, k)), z = regard(t, 1); h.animer(t, { regard: [z[0] * pause, 0.12 * pause + z[1] * pause - 0.38 * (1 - pause)], gestes: { 1: [0.95 + 0.35 * f, 0.62 + 1.25 * f, 0.02 + 0.12 * f] }, plie: 0.04 * (1 - f) });
+    vol.placer((o, i) => { const n = Math.floor(t / 7.5) * 4 + Math.floor(k / 1.25), g = Math.max(0, (k < 5 ? q - 0.66 : -1) * 1.25), a = i * 2.4 + n; o.position.copy(choc).add(new THREE.Vector3(Math.cos(a) * g * 0.9, 1.3 * g - 3.4 * g * g, Math.sin(a) * g * 0.9)); o.scale.setScalar(g > 0 && o.position.y > s.h(choc.x, choc.z) ? 0.022 + 0.012 * (i % 3) : 0.0001); o.rotation.set(g * 14 + i, g * 11, 0); }); } };
 };
 
 S.erectus = () => {
   const s = socle({ dessus: '#c4ab5e', dessus2: '#a89a52', flanc: '#80603a', relief: 0.12 }), G = groupe(s);
   const h = poser(hominine({ h: 2.85, jambe: 0.49, bras: 0.39, penche: 0.06, crane: 1, front: 1.0, museau: 0.42, peau: '#6e432d', poil: '#22160f', cheveux: 0.7, main: 'biface', habit: null, velu: 0 }), s, 0.55, 0.45, -0.5); G.add(h);
-  const b = biface('#8d8a80'); b.scale.setScalar(0.075); b.position.set(h.mains[1][0] + 0.03, h.mains[1][1] + 0.01, h.mains[1][2]); b.rotation.z = -0.5; h.add(b);
+  const b = biface('#8d8a80'); b.scale.setScalar(0.075); b.position.set(h.mains[1][0] + 0.03, h.mains[1][1] + 0.01, h.mains[1][2]); b.rotation.z = -0.5; h.prendre(1, b);
   const h2 = poser(hominine({ h: 2.6, jambe: 0.48, bras: 0.39, penche: 0.07, crane: 0.98, front: 0.8, museau: 0.4, peau: '#7a4c33', poil: '#22160f', cheveux: 1 }), s, -0.75, -0.25, -0.5); G.add(h2);
   const e = herbe(s, 620, ['#d8c06a', '#c4aa52', '#a8a550'], [0.9, 2.45], 0.34), a = acacia(2.5); a.position.set(1.65, s.h(1.65, -1.2), -1.2); const a2 = acacia(1.5); a2.position.set(-1.8, s.h(-1.8, 0.7), 0.5); G.add(e, a, a2, pierres(s, 10, '#a08a64', [1.2, 2.3], [0.06, 0.18]));
-  return { g: G, R: 2.5, cy: 0.08, tangage: 0.13, jour: SAV, maj: tout(e, vivant(h), vivant(h2)) };
+  return { g: G, R: 2.5, cy: 0.08, tangage: 0.13, jour: SAV, maj: tout(e, ...[h, h2].map((x, i) => promener(x, s, [[1.15, 0.35], [0.35, 1.45], [-1.0, 1.35], [-1.15, 0.1], [-0.35, -0.75], [0.8, -0.6]], { haltes: [[0.1, 2.5], [0.6, 2]], v: 0.42, derriere: i * 1.7, n: i * 5 }))) };
 };
 
 S.feu = () => {
@@ -536,7 +615,7 @@ S.feu = () => {
   const pin = (x, z, h) => { const b = bati(); sapin(b, 0, 0, 0, h * 1.1, '#2c4a3c'); const t = b.fini(); t.position.set(x, s.h(x, z), z); G.add(t); };
   pin(-1.2, -1.45, 2.5); pin(0.35, -1.75, 3.0); pin(1.6, -1.25, 2.1); pin(-2.05, -0.65, 1.5);
   G.add(fl, br, li, ho, etoiles(420), pierres(s, 12, '#5f5f5a', [1.6, 2.35], [0.06, 0.18]));
-  return { g: G, R: 2.35, cy: 0.05, tangage: 0.17, jour: { c: '#8fb0e0', f: 1.1, ciel: '#7a9ac8', sol: '#4a3a30', a: 1.3, pos: [-4, 6, 2] }, maj: (t) => { tout(fl, br, vivant(a), vivant(b))(t); li.intensity = 7.5 + 1.1 * Math.sin(t * 11) + 0.8 * Math.sin(t * 17.3); ho.force.value = 0.5 + 0.06 * Math.sin(t * 13); } };
+  return { g: G, R: 2.35, cy: 0.05, tangage: 0.17, jour: { c: '#8fb0e0', f: 1.1, ciel: '#7a9ac8', sol: '#4a3a30', a: 1.3, pos: [-4, 6, 2] }, maj: (t) => { tout(fl, br)(t); [a, b].forEach((x, i) => { const z = regard(t, i * 7), f = 0.05 * Math.sin(t * 2.6 + i * 2), c = lisse(0.55, 0.8, Math.sin(t * 0.5 + i * 2.4)), g = [1.0, 1.75 + f, 0.0]; x.animer(t, { regard: [z[0] * 0.7, z[1] - 0.05], plie: 0.05 * Math.sin(t * 0.4 + i), gestes: { 1: [g[0], g[1] + 0.25 * c, 0.02, 0.85], '-1': [g[0] + 0.04, g[1] - 0.05 - f * 2 + 0.25 * c, 0.02, 0.85] } }); }); li.intensity = 7.5 + 1.1 * Math.sin(t * 11) + 0.8 * Math.sin(t * 17.3); ho.force.value = 0.5 + 0.06 * Math.sin(t * 13); } };
 };
 
 S.sapiens = () => {
@@ -545,45 +624,52 @@ S.sapiens = () => {
   const a = poser(hominine({ ...P, h: 2.75, front: 0.4, peau: '#7a4a30', poil: '#17100c', cheveux: 0.7, barbe: true, main: 'lance', pose: 'debout', habit: '#d9b98a' }), s, 0.75, 0.25, -0.65);
   const b = poser(hominine({ ...P, h: 2.55, front: 0.15, peau: '#8a5636', poil: '#1c120d', cheveux: 1.6, pose: 'debout', habit: '#8f3b24' }), s, -0.35, 0.35, -0.4);
   const c = poser(hominine({ ...P, h: 1.65, front: 0, crane: 1.28, jambe: 0.45, peau: '#80502f', poil: '#17100c', cheveux: 0.8, pose: 'marche', habit: '#e6cfa2' }), s, 0.15, 1.05, -0.3);
-  const m = a.mains[1], l = groupe(maille(new THREE.CylinderGeometry(0.0065, 0.0075, 1.12, 8), mat('#7a5638')), maille(new THREE.ConeGeometry(0.02, 0.085, 4), mat('#c9c6bb', { flatShading: true, roughness: 0.4 }), { p: [0, 0.6, 0], s: [1, 1, 0.4] })); l.position.set(m[0] + 0.012, 0.55, m[2]); a.add(l);
+  const m = a.mains[1], l = groupe(maille(new THREE.CylinderGeometry(0.0065, 0.0075, 1.12, 8), mat('#7a5638')), maille(new THREE.ConeGeometry(0.02, 0.085, 4), mat('#c9c6bb', { flatShading: true, roughness: 0.4 }), { p: [0, 0.6, 0], s: [1, 1, 0.4] })); l.position.set(m[0] + 0.012, 0.6, m[2]); a.prendre(1, l);
   G.add(a, b, c);
   // Entrée de grotte
   const F = [ell([-0.9, 0.5, -1.35], [1.25, 1.35, 0.6], '#b5784e', { k: 0.2 }), ell([0.75, 0.35, -1.5], [1.0, 1.05, 0.55], '#a86c46', { k: 0.2 }), ell([-0.1, 1.15, -1.5], [1.1, 0.7, 0.55], '#c08a5c', { k: 0.2 }), ell([-0.15, 0.0, -0.85], [0.62, 0.85, 0.75], '#38201a', { creux: 1, k: 0.1 })];
   G.add(creature(F, { n: 90, rug: 1, motif: (q, x, y, z) => q.map((v) => v * (0.88 + 0.16 * Math.sin(y * 13 + 2 * bruit(x * 2, y * 2, z * 2)) + 0.25 * bruit(x * 5, y * 5, z * 5))), p: [-0.1, -1.1, 0] }));
   const e = herbe(s, 170, ['#c4a85a', '#a8a254'], [1.5, 2.4], 0.26); G.add(e, pierres(s, 16, ['#b07a50', '#96623f'], [1.4, 2.35], [0.06, 0.2]));
-  return { g: G, R: 2.45, cy: 0.02, tangage: 0.13, jour: SAV, maj: tout(e, vivant(a), vivant(b), vivant(c)) };
+  return { g: G, R: 2.45, cy: 0.02, tangage: 0.13, jour: SAV, maj: tout(e, ...[[a, 0, 0], [b, 1.5, 2], [c, 0.78, 4]].map(([x, d, n], i) => promener(x, s, [[1.25, 0.5], [0.55, 1.45], [-0.75, 1.5], [-1.5, 0.7], [-0.2, 0.25]].map(([u, w]) => [u * [1, 1, 0.85][i], w * [1, 1, 0.9][i] + [0, 0, 0.12][i]]), { haltes: [[0.24, 5]], v: 0.4, derriere: d, n }))) };
 };
 
+// Une main au pochoir : la poudre soufflée dessine le contour, la paroi reste nue sous les doigts.
+function pochoir(k, r, inv, op) {
+  const N = Math.ceil(470 * k), t = document.createElement('canvas'); t.width = t.height = N; const y = t.getContext('2d'), c = N / 2;
+  const g = y.createRadialGradient(c, c, 30 * k, c, c, 215 * k); g.addColorStop(0, `rgba(150,38,20,${op})`); g.addColorStop(0.5, `rgba(150,38,20,${op * 0.75})`); g.addColorStop(1, 'rgba(150,38,20,0)'); y.fillStyle = g; y.fillRect(0, 0, N, N);
+  for (let i = 0; i < 900; i++) { const a = alea(0, TAU), d = 215 * k * alea() ** 0.6; y.fillStyle = `rgba(140,30,15,${alea(0.1, 0.6) * op})`; y.beginPath(); y.arc(c + Math.cos(a) * d * 1.08, c + Math.sin(a) * d * 1.08, alea(0.6, 2.6), 0, TAU); y.fill(); }
+  y.globalCompositeOperation = 'destination-out'; y.translate(c, c); y.rotate(r); y.scale(inv * k, k); y.fillStyle = '#000'; y.lineCap = 'round'; y.lineJoin = 'round';
+  y.beginPath(); y.roundRect(-46, -34, 92, 112, 34); y.fill(); y.lineWidth = 44; y.beginPath(); y.moveTo(0, 60); y.lineTo(5, 135); y.stroke();
+  [[-32, -10, -50, -92, 21], [-11, -20, -16, -118, 22], [12, -20, 20, -112, 21], [34, -8, 53, -78, 18], [-28, 48, -92, -2, 24]].forEach(([a, b, d, e, l]) => { y.lineWidth = l; y.beginPath(); y.moveTo(a, b); y.lineTo(d, e); y.stroke(); });
+  return t;
+}
+const enTexture = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+
 function toileMains() {
-  const W = 1024, H = 768, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const W = 2048, H = 1536, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.fillStyle = '#d8bb9c'; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${alea() < 0.5 ? '70,40,25' : '235,205,170'},${alea(0.02, 0.09)})`; x.beginPath(); x.ellipse(alea(0, W), alea(0, H), alea(3, 46), alea(2, 18), alea(0, 3), 0, TAU); x.fill(); }
-  const fond = x.getImageData(0, 0, W, H);
-  const main = (cx, cy, k, r, inv, op) => {
-    const t = document.createElement('canvas'); t.width = W; t.height = H; const y = t.getContext('2d');
-    const g = y.createRadialGradient(cx, cy, 30 * k, cx, cy, 215 * k); g.addColorStop(0, `rgba(150,38,20,${op})`); g.addColorStop(0.55, `rgba(150,38,20,${op * 0.8})`); g.addColorStop(1, 'rgba(150,38,20,0)'); y.fillStyle = g; y.fillRect(0, 0, W, H);
-    for (let i = 0; i < 2600; i++) { const a = alea(0, TAU), d = 215 * k * alea() ** 0.6; y.fillStyle = `rgba(140,30,15,${alea(0.1, 0.6) * op})`; y.beginPath(); y.arc(cx + Math.cos(a) * d * 1.08, cy + Math.sin(a) * d * 1.08, alea(0.6, 3.2), 0, TAU); y.fill(); }
-    y.globalCompositeOperation = 'destination-out'; y.translate(cx, cy); y.rotate(r); y.scale(inv * k, k); y.fillStyle = '#000'; y.lineCap = 'round'; y.lineJoin = 'round'; y.filter = 'blur(1.5px)';
-    y.beginPath(); y.roundRect(-46, -34, 92, 112, 34); y.fill(); y.lineWidth = 44; y.beginPath(); y.moveTo(0, 60); y.lineTo(5, 175); y.stroke();
-    [[-32, -10, -50, -92, 21], [-11, -20, -16, -118, 22], [12, -20, 20, -112, 21], [34, -8, 53, -78, 18], [-28, 48, -92, -2, 24]].forEach(([a, b, d, e, l]) => { y.lineWidth = l; y.beginPath(); y.moveTo(a, b); y.lineTo(d, e); y.stroke(); });
-    x.drawImage(t, 0, 0);
-  };
-  x.putImageData(fond, 0, 0);
-  main(510, 380, 1.18, -0.08, 1, 0.95); main(215, 250, 0.78, -0.35, -1, 0.75); main(810, 260, 0.82, 0.3, 1, 0.8); main(250, 575, 0.62, 0.15, 1, 0.6); main(800, 580, 0.66, -0.2, -1, 0.65);
+  for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${alea() < 0.5 ? '70,40,25' : '235,205,170'},${alea(0.02, 0.09)})`; x.beginPath(); x.ellipse(alea(0, W), alea(0, H), alea(6, 92), alea(4, 36), alea(0, 3), 0, TAU); x.fill(); }
+  [[560, 420, 0.8, -0.3, 1], [820, 330, 0.72, 0.1, 1], [1060, 300, 0.66, -0.15, -1], [1330, 380, 0.7, 0.35, 1], [1560, 520, 0.6, 0.2, -1], [420, 690, 0.66, -0.4, 1], [690, 660, 0.85, 0.05, 1], [930, 590, 0.7, -0.12, -1], [560, 930, 0.62, 0.3, 1], [820, 900, 0.75, -0.2, 1], [1500, 800, 0.66, -0.25, 1], [1010, 1080, 0.55, 0.15, -1], [1330, 1060, 0.6, 0.1, 1]].forEach(([u, v, k, r, inv], i) => { const p = pochoir(k, r, inv, [0.9, 0.7, 0.8, 0.6][i % 4]); x.drawImage(p, u - p.width / 2, v - p.height / 2); });
   // Bords estompés : la paroi se perd dans l'obscurité
   x.globalCompositeOperation = 'destination-in'; x.save(); x.scale(1, H / W); const f = x.createRadialGradient(W / 2, W / 2, W * 0.27, W / 2, W / 2, W * 0.5); f.addColorStop(0, '#000'); f.addColorStop(0.6, 'rgba(0,0,0,.75)'); f.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = f; x.fillRect(0, 0, W, W); x.restore();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  return enTexture(c);
+}
+
+// Un nuage de poudre soufflé d'un point vers un autre.
+function souffle(a, b, c) {
+  const p = points(420, () => ({ p: [alea(-1, 1), alea(-1, 1), alea()], c, s: alea(0.4, 1.5) }), `float k = fract(aG*7. + uT*.55); vec3 d = p; p = mix(vec3(${a.map((v) => v.toFixed(3))}), vec3(${b.map((v) => v.toFixed(3))}), pow(k, .7)) + vec3(d.x, d.y, d.z*.2)*(.03 + .34*k); al = smoothstep(0., .1, k)*(1. - smoothstep(.55, 1., k))*.55*uF;`, { additif: false });
+  p.material.uniforms.uF = { value: 0 }; p.material.vertexShader = 'uniform float uF;' + p.material.vertexShader; p.force = (f, t) => { p.material.uniforms.uF.value = f; p.userData.maj(t); p.visible = f > 0; }; return p;
 }
 
 S.grotte = () => {
   const g = new THREE.PlaneGeometry(6.4, 4.8, 90, 70), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, 0.22 * bruit(x * 0.9, y * 0.9, 3) + 0.07 * bruit(x * 2.8, y * 2.8, 5) + 0.11 * (x * x * 0.5 + y * y * 0.55) - 0.25); } g.computeVertexNormals();
   const mur = maille(g, new THREE.MeshStandardMaterial({ map: toileMains(), roughness: 1, transparent: true }), { p: [0, 0.25, -0.6], ombre: false }), G = groupe(mur);
   const sol = socle({ r: 2.6, dessus: '#6b4a36', dessus2: '#5a3c2c', flanc: '#3a241a', relief: 0.1, y: -1.75 }); G.add(sol);
-  const h = hominine({ h: 2.7, bras: 0.37, crane: 1.06, museau: 0, front: 0.2, peau: '#6b4029', poil: '#120c09', cheveux: 1.2, pose: 'debout', habit: '#8a5a3c' }); h.position.set(1.75, sol.h(1.6, 0.9), 0.85); h.rotation.y = 2.35; G.add(h);
+  const h = hominine({ h: 2.7, bras: 0.37, crane: 1.06, museau: 0, front: 0.2, peau: '#6b4029', poil: '#120c09', cheveux: 1.2, pose: 'debout', habit: '#8a5a3c' }); h.position.set(1.3, sol.h(1.3, 0.55), 0.62); h.rotation.y = 2.35; const neuve = maille(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshStandardMaterial({ map: enTexture(pochoir(1.1, 0.25, 1, 0.95)), transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8 }), { p: [0.24, 0.56, -0.5], ombre: false }); G.add(h, neuve);
   const t = groupe(maille(new THREE.CylinderGeometry(0.03, 0.045, 0.85, 9), mat('#4a2f1e'), { p: [0, 0, 0] })); t.position.set(-1.5, -1.25, 0.85); G.add(t);
   const fl = bouffees(26, new THREE.MeshBasicMaterial({ color: '#fff' }), (o, k, i) => { o.position.set(-1.5 + 0.05 * Math.sin(k * 8 + i), -0.85 + k * 0.62, 0.85 + 0.05 * Math.cos(i * 2.4)); const z = 0.1 * Math.sin(Math.PI * Math.min(1, k * 0.8 + 0.25)) * (1 - k * 0.7); o.scale.set(z, z * 1.7, z); return k < 0.35 ? '#ffe99a' : k < 0.7 ? '#ffa838' : '#e8501a'; }, { vit: 0.8 });
-  const l = new THREE.PointLight('#ffc48c', 17, 11, 1.5), ho = halo('#ff9a3c', 1.9, 0.6); l.position.set(-1.0, -0.2, 1.7); ho.position.set(-1.5, -0.55, 0.85); G.add(fl, l, ho);
-  return { g: G, R: 2.1, cy: 0.1, tangage: 0.02, borne: 0.65, jour: { c: '#ffe4c8', f: 1.3, ciel: '#d8b89c', sol: '#5a3a28', a: 1.2, pos: [2, 3, 5] }, maj: (q) => { fl.userData.maj(q); vivant(h)(q); l.intensity = 17 + 2.6 * Math.sin(q * 10) + 1.7 * Math.sin(q * 16.7); } };
+  const l = new THREE.PointLight('#ffc48c', 17, 11, 1.5), ho = halo('#ff9a3c', 1.9, 0.6); l.position.set(-1.0, -0.2, 1.7); ho.position.set(-1.5, -0.55, 0.85); const poudre = souffle([1.02, 0.5, 0.25], [0.24, 0.56, -0.42], '#b8402a'); G.add(fl, l, ho, poudre);
+  return { g: G, R: 2.1, cy: 0.1, tangage: 0.02, borne: 0.65, jour: { c: '#ffe4c8', f: 1.3, ciel: '#d8b89c', sol: '#5a3a28', a: 1.2, pos: [2, 3, 5] }, maj: (q) => { fl.userData.maj(q); const c = q % 14, k = lisse(0.8, 2, c) * (1 - lisse(8, 9.4, c)); neuve.material.opacity = lisse(3, 7, c) * (1 - lisse(13, 13.9, c)); const z = regard(q, 2); h.animer(q, { regard: [z[0] * (1 - k), z[1] * (1 - k) + 0.1 * k], plie: 0.12 * k, gestes: { '-1': [1.75, 2.1, 0.02, k], 1: [1.0 + 0.05 * Math.sin(q * 5) * k, 2.25, 0.1, k] } }); poudre.force(lisse(2.4, 3, c) * (1 - lisse(6.6, 7.6, c)), q); l.intensity = 17 + 2.6 * Math.sin(q * 10) + 1.7 * Math.sin(q * 16.7); } };
 };
 
 S.champ = () => {
@@ -597,10 +683,11 @@ S.champ = () => {
   const mai = (x, z, r, h) => { const t = groupe(maille(new THREE.CylinderGeometry(r, r * 1.05, h, 40), mat('#cfa877', { roughness: 1 }), { p: [0, h / 2 - 0.05, 0] }), maille(new THREE.ConeGeometry(r * 1.28, h * 0.8, 40, 5), mat('#a87c40', { roughness: 1 }), { p: [0, h * 1.32, 0] }), maille(new THREE.BoxGeometry(r * 0.55, h * 0.72, 0.1), mat('#3f281a', { roughness: 1 }), { p: [0, h * 0.32, r * 1.0] })); t.add(semis(new THREE.ConeGeometry(0.03, h * 0.62, 5), mat('#c49a54', { roughness: 1 }), 70, (o, i) => { const a = i / 70 * TAU * 2, k = i % 2; o.position.set(Math.cos(a) * r * (k ? 1.08 : 0.72), h * (k ? 1.12 : 1.42), Math.sin(a) * r * (k ? 1.08 : 0.72)); o.rotation.set(Math.sin(a) * -1.0, 0, Math.cos(a) * 1.0); })); t.position.set(x, s.h(x, z), z); return t; };
   const m1 = mai(1.25, -0.75, 0.62, 0.85), m2 = mai(-0.35, -1.55, 0.52, 0.72); m1.rotation.y = 0.1; G.add(m1, m2);
   const h = poser(hominine({ h: 1.7, jambe: 0.48, bras: 0.37, crane: 1.06, front: 0.1, museau: 0, peau: '#a06a44', poil: '#1c120d', cheveux: 1.5, habit: '#b5482e', main: 'faucille' }), s, 0.98, 0.8, 2.9); G.add(h);
-  const pa = maille(new THREE.TorusGeometry(0.05, 0.007, 8, 20, 3.4), mat('#c9c6bb', { roughness: 0.4 }), { p: [h.mains[1][0] + 0.05, h.mains[1][1] + 0.03, h.mains[1][2]] }); h.add(pa);
+  const pa = maille(new THREE.TorusGeometry(0.05, 0.007, 8, 20, 3.4), mat('#c9c6bb', { roughness: 0.4 }), { p: [h.mains[1][0] + 0.05, h.mains[1][1] + 0.03, h.mains[1][2]] }); h.prendre(1, pa);
   // Une chèvre, parmi les premiers animaux d'élevage
-  const W = '#e6d8bf', ch = creature([ell([0, 0.5, 0], [0.32, 0.17, 0.14], W), cap([0.24, 0.55, 0], [0.4, 0.75, 0], 0.09, 0.065, W), ell([0.48, 0.79, 0], [0.12, 0.065, 0.058], W, { rot: -0.35 }), cap([0.42, 0.85, 0.03], [0.3, 1.02, 0.06], 0.022, 0.016, '#6b5a48', { m: 1, k: 0.01 }), cap([0.3, 1.02, 0.06], [0.16, 1.0, 0.09], 0.016, 0.006, '#6b5a48', { m: 1, k: 0.01 }), cap([0.42, 0.8, 0.05], [0.38, 0.77, 0.14], 0.022, 0.012, '#c4ae8c', { m: 1, k: 0.01 }), cap([0.53, 0.72, 0], [0.52, 0.62, 0], 0.02, 0.006, '#c4ae8c'), ell([0.48, 0.82, 0.052], [0.012, 0.012, 0.008], '#0c0806', { m: 1, k: 0.003 }), cap([0.2, 0.45, 0.09], [0.22, 0.0, 0.1], 0.05, 0.024, W, { m: 1 }), cap([-0.22, 0.45, 0.09], [-0.25, 0.0, 0.1], 0.065, 0.024, W, { m: 1 }), cap([-0.3, 0.58, 0], [-0.4, 0.66, 0], 0.03, 0.015, W)], { n: 120, motif: (c, x, y, z) => c.map((v) => v * (x < 0.0 && bruit(x * 5 + 3, y * 5, z * 5) > 0.05 ? 0.5 : 1) * (1 + 0.15 * bruit(x * 30, y * 30, z * 30))), s: 0.82 }); ch.position.set(1.8, s.h(1.8, 0.55), 0.55); ch.rotation.y = -2.2; G.add(ch);
-  return { g: G, R: 2.35, cy: -0.3, tangage: 0.32, jour: { c: '#fff2c4', f: 3.4, ciel: '#fff0cc', sol: '#9a6a30', a: 1.4, pos: [4, 5, 3.5] }, maj: tout(v1, v2, vivant(h)) };
+  const W = '#e6d8bf', ch = creature([ell([0, 0.5, 0], [0.32, 0.17, 0.14], W), cap([0.24, 0.55, 0], [0.4, 0.75, 0], 0.09, 0.065, W), ell([0.48, 0.79, 0], [0.12, 0.065, 0.058], W, { rot: -0.35 }), cap([0.42, 0.85, 0.03], [0.3, 1.02, 0.06], 0.022, 0.016, '#6b5a48', { m: 1, k: 0.01 }), cap([0.3, 1.02, 0.06], [0.16, 1.0, 0.09], 0.016, 0.006, '#6b5a48', { m: 1, k: 0.01 }), cap([0.42, 0.8, 0.05], [0.38, 0.77, 0.14], 0.022, 0.012, '#c4ae8c', { m: 1, k: 0.01 }), cap([0.53, 0.72, 0], [0.52, 0.62, 0], 0.02, 0.006, '#c4ae8c'), ell([0.48, 0.82, 0.052], [0.012, 0.012, 0.008], '#0c0806', { m: 1, k: 0.003 }), cap([0.2, 0.45, 0.09], [0.22, 0.0, 0.1], 0.05, 0.024, W, { m: 1 }), cap([-0.22, 0.45, 0.09], [-0.25, 0.0, 0.1], 0.065, 0.024, W, { m: 1 }), cap([-0.3, 0.58, 0], [-0.4, 0.66, 0], 0.03, 0.015, W)], { n: 120, motif: (c, x, y, z) => c.map((v) => v * (x < 0.0 && bruit(x * 5 + 3, y * 5, z * 5) > 0.05 ? 0.5 : 1) * (1 + 0.15 * bruit(x * 30, y * 30, z * 30))), }); const cg = groupe(), cs = squelette(ch, [{ nom: 'corps', p: [0, 0.5, 0], b: [0.15, 0.5, 0], r: 0.15 }, { nom: 'cou', de: 'corps', p: [0.26, 0.58, 0], b: [0.38, 0.73, 0], r: 0.07 }, { nom: 'tete', de: 'cou', p: [0.4, 0.77, 0], b: [0.56, 0.78, 0], r: 0.07 }, { nom: 'queue', de: 'corps', p: [-0.3, 0.58, 0], b: [-0.4, 0.66, 0], r: 0.02 }], { doux: 0.06 }); cg.add(cs.corps); cg.scale.setScalar(0.82); cg.position.set(1.8, s.h(1.8, 0.55), 0.55); cg.rotation.y = -2.2; G.add(cg);
+  const broute = (t) => { const c = t % 8, k = lisse(1, 2, c) * (1 - lisse(5.6, 6.4, c)), z = regard(t, 6, 1 - k); cs.tourner('cou', 0, z[0] * 0.6, -1.35 * k); cs.tourner('tete', 0, z[0] * 0.6, z[1] - 0.25 * k + 0.05 * k * Math.sin(t * 9)); cs.tourner('queue', 0.5 * Math.sin(t * 7) * lisse(0.4, 0.9, Math.sin(t * 0.9)), 0, 0); };
+  return { g: G, R: 2.35, cy: -0.3, tangage: 0.32, jour: { c: '#fff2c4', f: 3.4, ciel: '#fff0cc', sol: '#9a6a30', a: 1.4, pos: [4, 5, 3.5] }, maj: tout(v1, v2, broute, (t) => { const c = t % 9, k = lisse(0.3, 1.2, c) * (1 - lisse(6.6, 7.6, c)), f = Math.sin(t * 2.6), z = regard(t, 4); h.animer(t, { regard: [z[0] * (1 - k), z[1] * (1 - k) - 0.15 * k], plie: 0.62 * k, bas: 0.035 * k, gestes: { 1: [0.95 + 0.38 * f, 1.5 + 0.3 * f, 0.1 - 0.14 * f, k], '-1': [1.05 + 0.08 * f, 1.35, 0.03, k] } }); }) };
 };
 
 S.aujourdhui = () => {

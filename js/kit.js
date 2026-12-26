@@ -201,9 +201,9 @@ vec3 braise(float h, float q){ float k = clamp(h*1.05 + .02 - (q-.42)*mix(2.6, 1
  vec3 c = mix(vec3(.03,.008,.006), vec3(.5,.05,.01), smoothstep(.05,.4,k)); c = mix(c, vec3(.95,.3,.05), smoothstep(.35,.72,k)); return mix(c, vec3(1.,.66,.26), smoothstep(.7,1.,k)); }`;
 
 const SURFACES = {
-  fondue: 'float r = abs(fbm(p*2.6+uT*.03)-.5)*2.; float g = 1.-smoothstep(.0,.22,r); float q = fbm(p*5.); c = mix(vec3(.05,.018,.015), vec3(.2,.06,.04), q); e = mix(vec3(.75,.07,.01), vec3(1.,.55,.12), g)*(pow(g,1.5)*1.25 + .1*q);',
-  ocean: 'float r = fbm(p*2.1+3.); c = mix(vec3(.01,.09,.2), vec3(.02,.2,.32), r); float t = smoothstep(.62,.64,r); c = mix(c, vec3(.2,.15,.12), t); sp = (1.-t); nu = smoothstep(.5,.72, fbm(p*vec3(2.6,4.2,2.6)+vec3(uT*.02,0.,9.)));',
-  neige: 'float r = fbm(p*2.4); float k = 1.-smoothstep(.0,.035,abs(fbm(p*3.4+2.)-.5)); c = mix(vec3(.62,.76,.84), vec3(.95,.98,1.), smoothstep(.3,.6,r)); c = mix(c, vec3(.16,.42,.56), k*.75); c = mix(c, vec3(.5,.47,.45), smoothstep(.66,.7,fbm(p*3.+8.))*.6); nu = .35*smoothstep(.55,.75, fbm(p*3.+vec3(uT*.02,4.,0.)));',
+  fondue: 'float r = abs(fbm(p*2.6+uT*.03)-.5)*2.; float g = 1.-smoothstep(.0,.22,r); float q = fbm(p*5.); c = mix(vec3(.05,.018,.015), vec3(.2,.06,.04), q); e = mix(vec3(.75,.07,.01), vec3(1.,.55,.12), g)*(pow(g,1.5)*1.25 + .1*q); for (int i = 0; i < 5; i++) if (uI[i].w > 0.) { float d = distance(p, uI[i].xyz) + (q-.5)*.12, R = .1 + .42*(1.-uI[i].w); float z = uI[i].w*(1.-smoothstep(R*.5, R, d)); c *= 1.-z; e = mix(e, braise(.55 + .45*uI[i].w, q), smoothstep(0., .35, z)); }',
+  ocean: 'float r = fbm(p*2.1+3.); c = mix(vec3(.01,.09,.2), vec3(.02,.2,.32), r); float ni = mix(.28,.62,uN), t = smoothstep(ni,ni+.02,r); c = mix(c, mix(vec3(.2,.15,.12), vec3(.3,.23,.17), smoothstep(ni,.75,r)) , t); e = vec3(.8,.18,.03)*t*pow(1.-uN,2.)*(1.-smoothstep(.0,.05,abs(fbm(p*3.+9.)-.5)))*1.2; sp = (1.-t); nu = smoothstep(mix(.3,.5,uN),mix(.5,.72,uN), fbm(p*vec3(2.6,4.2,2.6)+vec3(uT*mix(.06,.02,uN),0.,9.)));',
+  neige: 'float r = fbm(p*2.4); float k = 1.-smoothstep(.0,.035,abs(fbm(p*3.4+2.)-.5)); c = mix(vec3(.62,.76,.84), vec3(.95,.98,1.), smoothstep(.3,.6,r)); c = mix(c, vec3(.16,.42,.56), k*.75); c = mix(c, vec3(.5,.47,.45), smoothstep(.66,.7,fbm(p*3.+8.))*.6); nu = .35*smoothstep(.55,.75, fbm(p*3.+vec3(uT*.02,4.,0.))); if (uN < 1.) { float a = fbm(p*2.1+3.), t = smoothstep(.56,.58,a); vec3 m = mix(mix(vec3(.01,.09,.2), vec3(.02,.2,.32), a), mix(vec3(.24,.17,.12), vec3(.42,.3,.2), smoothstep(.58,.7,a)), t); float g = smoothstep(-.03, .03, abs(p.y) - 1.12*(1.-uN) + .26*(fbm(p*5.)-.5) + .08*t); c = mix(m, c, g); sp = (1.-g)*(1.-t); nu = mix(.9*smoothstep(.52,.72, fbm(p*vec3(2.6,4.2,2.6)+vec3(uT*.02,0.,9.))), nu, g); }',
   soleil: 'float r = fbm(p*4.+vec3(0.,uT*.12,uT*.05)), q = fbm(p*9.-uT*.1); e = mix(vec3(.95,.25,.02), vec3(1.,.86,.42), smoothstep(.25,.7,r*.7+q*.35)); c = vec3(0.);',
   roche: 'float r = fbm(p*2.2), q = fbm(p*8.); c = mix(vec3(.28,.27,.27), vec3(.72,.7,.67), smoothstep(.35,.6,r)*.75+q*.25);',
   cretace: 'float r = fbm(p*1.7+11.); float t = smoothstep(.5,.52,r); c = mix(vec3(.02,.17,.3), mix(vec3(.12,.27,.1), vec3(.5,.4,.22), smoothstep(.55,.68,r)), t); sp=(1.-t)*.7; nu = .8*smoothstep(.54,.72, fbm(p*vec3(2.6,4.,2.6)+vec3(uT*.02,0.,9.)));',
@@ -213,11 +213,11 @@ const SURFACES = {
 };
 
 export function planete(genre, r = 1.6, { soleil = [4, 2.4, 4], air = '#8fd0ff', aire = 0.9, carte } = {}) {
-  const u = { uT: { value: 0 }, uL: { value: new THREE.Vector3(...soleil).normalize() }, uA: { value: new THREE.Color(air) }, uAir: { value: aire }, uM: { value: carte || null }, uH: { value: 0 } };
+  const u = { uT: { value: 0 }, uL: { value: new THREE.Vector3(...soleil).normalize() }, uA: { value: new THREE.Color(air) }, uAir: { value: aire }, uM: { value: carte || null }, uH: { value: 0 }, uN: { value: 1 }, uI: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) } };
   const m = new THREE.ShaderMaterial({
     uniforms: u,
     vertexShader: 'varying vec3 vP, vN, vV; void main(){ vP = normalize(position); vec4 w = modelMatrix*vec4(position,1.); vN = normalize(mat3(modelMatrix)*normal); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying vec3 vP, vN, vV; uniform float uT, uAir, uH; uniform vec3 uL, uA; uniform sampler2D uM; ${BRUIT_GLSL} ${BRAISE_GLSL}
+    fragmentShader: `varying vec3 vP, vN, vV; uniform float uT, uAir, uH, uN; uniform vec4 uI[5]; uniform vec3 uL, uA; uniform sampler2D uM; ${BRUIT_GLSL} ${BRAISE_GLSL}
       void main(){ vec3 p = vP, c = vec3(.5), e = vec3(0.); float sp = 0., nu = 0., nuit = 0.; ${SURFACES[genre]}
       vec3 N = normalize(vN), V = normalize(vV); float l = dot(N,uL), j = smoothstep(-.12,.45,l);
       c = mix(c, vec3(.95), nu); vec3 o = c*(j*1.12+.035); o += sp*(1.-nu)*pow(max(0.,dot(N,normalize(uL+V))),60.)*.5*j;
@@ -228,7 +228,7 @@ export function planete(genre, r = 1.6, { soleil = [4, 2.4, 4], air = '#8fd0ff',
       }`,
   });
   const x = new THREE.Mesh(new THREE.SphereGeometry(r, 72, 48), m);
-  x.userData.maj = (t) => { u.uT.value = t; }; x.chaleur = u.uH;
+  x.userData.maj = (t) => { u.uT.value = t; }; x.chaleur = u.uH; x.niveau = u.uN; x.impacts = u.uI.value;
   return x;
 }
 
