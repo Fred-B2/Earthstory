@@ -24,7 +24,11 @@ function boite(q) {
   return [0, 1, 2].map((i) => [Math.min(q.a[i], q.b[i]) - r, Math.max(q.a[i], q.b[i]) + r]);
 }
 
-export function sculpter(formes, { n = 88, motif } = {}) {
+// Sur un écran de téléphone, un maillage un peu plus large suffit : un tiers de triangles en moins.
+const FINESSE = globalThis.matchMedia?.('(pointer: coarse)').matches ? 0.82 : 1;
+
+export function sculpter(formes, { n: finesse = 88, motif } = {}) {
+  const n = Math.max(Math.min(finesse, 40), Math.round(finesse * FINESSE));
   const P = [];
   for (const q of formes) { P.push(q); if (q.m) P.push(miroir(q)); }
   const B = [[9, -9], [9, -9], [9, -9]];

@@ -35,9 +35,10 @@ Dans le dépôt : **Settings → Pages → Deploy from a branch**, choisir `main
 | `js/matiere.js` | Le grain des matières : pierre, brique, tuile, bois, feuillage, eau, fumée |
 | `js/image.js`, `js/sol.js` | Les ombres de contact et la lumière du ciel ; l'herbe et le gravier des sols |
 | `js/globe.js`, `js/continents-donnees.js` | Le globe des continents et ses données |
-| `js/batir.js` | Les bâtiments, les figurines, les drapeaux et les chevaux |
+| `js/os.js` | Les squelettes : marche des humains et des animaux, trajets et haltes |
+| `js/batir.js` | Les bâtiments, les figurines articulées, les drapeaux et les chevaux |
 | `js/theia.js` | La naissance de la Lune : Théia, le choc, les débris |
-| `js/humains.js` | La silhouette humaine et ses proportions |
+| `js/humains.js` | La silhouette humaine, ses proportions et ses gestes |
 | `js/visage.js` | Le visage : crâne, paupières, yeux, nez, bouche, sourcils, barbe et cheveux |
 | `js/sculpture.js`, `js/kit.js` | Les outils de modelage : animaux, planètes, socles, particules |
 | `js/app.js` | Le moteur 3D, la frise et les gestes |

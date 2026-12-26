@@ -7,7 +7,7 @@
 //   fixe   : instant montré quand les animations sont désactivées
 import {
   THREE, TAU, lisse, semer, alea, bruit, mat, maille, onduler, creature, tache, socle, semis, caillou,
-  bouffees, points, etoiles, plancton, halo, planete, BRUIT_GLSL, BRAISE_GLSL, rider, groupe, tube, feuille, sculpter, cap, ell,
+  bouffees, points, etoiles, plancton, halo, planete, fondre, BRUIT_GLSL, BRAISE_GLSL, rider, groupe, tube, feuille, sculpter, cap, ell,
 } from './kit.js';
 import { deuxFaces, detailler, greffer, GRAIN, TEMPS } from './matiere.js';
 import { choc } from './theia.js';
@@ -168,12 +168,17 @@ S.ediacara = () => {
   const charnia = (H, c, c2) => {
     const F = [ell([0, 0.03, 0], [0.16, 0.08, 0.16], c, { k: 0.05 }), cap([0, 0, 0], [0, H, 0], 0.045, 0.02, c)];
     for (let i = 0; i < 13; i++) { const v = i / 13, y = H * (0.2 + 0.76 * v), w = H * 0.29 * Math.sin(Math.PI * (0.16 + 0.8 * v)); F.push(cap([0, y, 0], [0, y + w * 0.62, w], 0.055, 0.03, i % 2 ? c : c2, { m: 1, k: 0.02 })); for (let j = 1; j < 4; j++) F.push(cap([0.035, y + w * 0.62 * j / 4, w * j / 4], [0.05, y + w * 0.62 * j / 4 + 0.07, w * j / 4 - 0.02], 0.02, 0.016, c2, { m: 1, k: 0.01 })); }
-    return creature(F, { n: 120, rug: 0.6, onde: { axe: 'x', selon: 'y', amp: 0.05, freq: 1.3, vit: 1.1, depuis: 0 } });
+    return creature(F, { n: 120, rug: 0.6, onde: { axe: 'x', selon: 'y', amp: 0.13, freq: 1.2, vit: 1.0, depuis: 0 } });
   };
   const G = groupe(s, d1, d2), T = [d1, d2];
   [[-0.45, -0.7, 2.2, '#c08a5a', '#e8bd86', 0.5], [0.95, -1.05, 1.7, '#a8657a', '#dca0a8', -0.35], [-1.55, -0.35, 1.45, '#c4a45a', '#efd58c', 0.9], [1.75, -0.1, 1.0, '#c08a5a', '#e8bd86', -0.8]].forEach(([x, z, H, a, b, r]) => { const c = charnia(H, a, b); c.position.set(x, s.h(x, z) - 0.03, z); c.rotation.y = r + 1.57; G.add(c); T.push(c); });
   const p = plancton(); G.add(p);
-  return { g: G, R: 2.5, cy: -0.1, tangage: 0.42, jour: MER, maj: tout(p, ...T) };
+  // Les tapis vivants glissent lentement sur le fond ; les frondes se dressent, puis ondulent dans le courant.
+  const glisser = (t) => {
+    [[d1, 0.62, 0.78, 0.38, 0.16, 0], [d2, -1.5, 0.95, 0.2, 0.2, 2]].forEach(([d, x, z, r, v, f], i) => { const a = f + t * v, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r * 0.55; d.position.set(X, s.h(X, Z) + (i ? 0.05 : 0.07), Z); d.rotation.set(0, -a - Math.PI / 2 + 0.5 * Math.sin(a), 0); const c = 0.025 * Math.sin(t * 1.5 + i); d.scale.set((i ? 0.5 : 1.02) * (1 + c), i ? 0.5 : 1.02, (i ? 0.5 : 1.02) * (1 - c)); });
+    T.slice(2).forEach((c, i) => { const k = lisse(0.2 + i * 0.4, 4 + i * 0.4, t); c.scale.set(0.5 + 0.5 * k, 0.25 + 0.75 * k, 0.5 + 0.5 * k); c.rotation.z = 0.05 * Math.sin(t * 0.7 + i); });
+  };
+  return { g: G, R: 2.5, cy: -0.1, tangage: 0.42, fixe: 8, jour: MER, maj: tout(p, glisser, ...T) };
 };
 
 const trilobite = (k = 1, c = '#a85f38', c2 = '#d39a5c') => {
@@ -262,7 +267,7 @@ const herbe = (s, n, c, zone, L = 0.2, l = 0.09) => {
   x.userData.maj = maj; return x;
 };
 const pierres = (s, n, c, zone, k = [0.05, 0.2]) => semis(caillou(1, 2), mat('#fff', { roughness: 0.95 }), n, (o, i) => { const [a, b] = disque(...zone); o.position.set(a, s.h(a, b), b); o.scale.setScalar(alea(...k)); o.scale.y *= 0.65; o.rotation.y = alea(0, 6); return Array.isArray(c) ? c[i % c.length] : c; });
-const fronde = (n, L, m, inc = 0.9) => { const g = groupe(); for (let i = 0; i < n; i++) { const p = maille(feuille(L, 0.13 * L, 0.55), m, { ombre: true }); p.rotation.set(inc + alea(-0.15, 0.15), i / n * TAU + alea(-0.15, 0.15), 0, 'YXZ'); g.add(p); } return g; };
+const fronde = (n, L, m, inc = 0.9) => { const g = groupe(); for (let i = 0; i < n; i++) { const p = maille(feuille(L, 0.13 * L, 0.55), m, { ombre: true }); p.rotation.set(inc + alea(-0.15, 0.15), i / n * TAU + alea(-0.15, 0.15), 0, 'YXZ'); g.add(p); } return fondre(g); };
 // Suite de capsules le long d'une courbe, pour les défenses, les cornes et les branches.
 const arc3 = (pts, r0, r1, c, o = {}, n = 12) => { const k = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))).getPoints(n).map((v) => v.toArray()); return k.slice(1).map((p, i) => cap(k[i], p, r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n, c, { k: 0.004, ...o })); };
 const fonce = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
@@ -333,8 +338,8 @@ S.tiktaalik = () => {
     for (let i = 0; i < 4; i++) R.tourner(`queue${i}`, 0, -virage * 0.24 - 0.17 * Math.sin(TAU * u - 0.8 - i * 0.7) * w + 0.05 * Math.sin(t * 0.9 - i * 0.8), -0.02);
     N.forEach((o, i) => { const g = i % 2 ? -1 : 1, p = u + (i === 0 || i === 3 ? 0 : 0.5), a = Math.sin(TAU * p), b = Math.max(0, Math.cos(TAU * p)); R.os[o.nom].rotation.set(-g * (0.3 * b * w - 0.12 * l * (i < 2)), g * 0.5 * a * w, 0); });
   });
-  const ro = groupe(); for (let i = 0; i < 34; i++) { const a = alea(2.3, 5.6), r = alea(1.5, 2.3), x = Math.cos(a) * r, z = Math.sin(a) * r, h = alea(0.7, 2.0); const t = maille(new THREE.CylinderGeometry(0.018, 0.034, h, 7, 6), mat(['#6f9a4c', '#88ad58', '#567f3f'][i % 3]), { p: [x, s.h(x, z) + h / 2, z], r: [alea(-0.08, 0.08), 0, alea(-0.08, 0.08)] }); ro.add(t); for (let k = 1; k < 5; k++) { const v = fronde(7, 0.2, FEUIL(), 1.15); v.position.set(0, h * (k / 5 - 0.42), 0); t.add(v); } }
-  G.add(ro, pierres(s, 16, ['#8a8068', '#a3987a'], [1.2, 2.3], [0.06, 0.2]));
+  const tiges = ['#6f9a4c', '#88ad58', '#567f3f'].map((c) => mat(c)), ro = groupe(); for (let i = 0; i < 34; i++) { const a = alea(2.3, 5.6), r = alea(1.5, 2.3), x = Math.cos(a) * r, z = Math.sin(a) * r, h = alea(0.7, 2.0); const t = maille(new THREE.CylinderGeometry(0.018, 0.034, h, 7, 6), tiges[i % 3], { p: [x, s.h(x, z) + h / 2, z], r: [alea(-0.08, 0.08), 0, alea(-0.08, 0.08)] }); ro.add(t); for (let k = 1; k < 5; k++) { const v = fronde(7, 0.2, FEUIL(), 1.15); v.position.set(0, h * (k / 5 - 0.42), 0); t.add(v); } }
+  G.add(fondre(ro), pierres(s, 16, ['#8a8068', '#a3987a'], [1.2, 2.3], [0.06, 0.2]));
   return { g: G, R: 2.45, cy: -0.35, tangage: 0.34, jour: { c: '#fff3c8', f: 3.2, ciel: '#dff0d8', sol: '#6a6038', a: 1.5, pos: [3, 5, 4] }, maj: (t) => { rampe(t); w.position.y = -1.08 + 0.01 * Math.sin(t); } };
 };
 let _f; const FEUIL = () => (_f ||= mat('#8fb85a', { side: THREE.DoubleSide }));

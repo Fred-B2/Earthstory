@@ -67,6 +67,11 @@ export function hominine({
   const q = crane, cou = [ep[0] + dir[0] * 0.06 + 0.01, ep[1] + 0.058, 0], t = [cou[0] + 0.016 + penche * 0.08, cou[1] + 0.078, 0];
   F.push(cap([ep[0], ep[1], 0], cou, 0.044, 0.032, corps, { k: 0.04 }), cap(cou, [t[0] - 0.02, t[1] - 0.045, 0], 0.031, 0.029, corps, { k: 0.02 }));
   const geo = sculpter(F, { n: 165, motif: (c, x, y, z) => { const k = 1 + (velu ? 0.3 : 0.05) * bruit(x * 70, y * (velu ? 26 : 40), z * 70); return c.map((v) => v * k); } });
+  // La peau cachée sous l'habit est retirée : elle ne risque plus de le traverser pendant la marche.
+  if (habit && pose !== 'accroupi') {
+    const P = geo.attributes.position, haut = V(hanche, ep, 0.45)[1], cache = (i) => { const y = P.getY(i); return y > hanche[1] - 0.09 && y < haut && Math.abs(P.getZ(i)) < 0.108 * large && Math.abs(P.getX(i) - hanche[0]) < 0.17; };
+    geo.setIndex(Array.from(geo.index.array).filter((_, i, A) => { const k = i - i % 3; return !(cache(A[k]) && cache(A[k + 1]) && cache(A[k + 2])); }));
+  }
   const chair = maille(geo, mat('#fff', { vertexColors: true, roughness: velu > 0.5 ? 0.9 : 0.62, det: velu > 0.5 ? [0.5, 9, 0.3] : [0.12, 6, 0.06] }));
   const taille = V(hanche, ep, 0.35);
   const S = squelette(chair, [{ nom: 'bassin', p: hanche, b: V(hanche, ep, 0.2), r: 0.075 }, { nom: 'tronc', de: 'bassin', p: taille, b: V(hanche, ep, 0.92), r: 0.085 },
@@ -83,7 +88,6 @@ export function hominine({
     // Plis de la jupe, du bassin à l'ourlet.
     if (pose !== 'accroupi') for (let i = 0; i < 13; i++) { const a = i / 13 * 2 * Math.PI + 0.2 * Math.sin(i * 5), c = Math.cos(a), d = Math.sin(a) * large, r = 0.012 + 0.004 * Math.sin(i * 3); H.splice(-2, 0, cap([hanche[0] + c * 0.082, hanche[1] + 0.05, d * 0.094], [hanche[0] + 0.014 + c * 0.122, hanche[1] - 0.17, d * 0.158], r * 0.6, r * 1.5, habit, { k: 0.022 })); }
     g.add(S.vetir(maille(sculpter(H, { n: 112, motif: (c, x, y, z) => { const k = 1 + 0.1 * bruit(x * 26, y * 26, z * 26); return c.map((v) => v * k); } }), mat('#fff', { vertexColors: true, roughness: 0.92, det: [0.4, 10, 0.14] })), 0.07, { cuisse: 0.05, bras: -0.05, avant: -0.2, tibia: -0.05 }));
-    if (pose !== 'accroupi') { const c = maille(new THREE.TorusGeometry(0.094, 0.007, 8, 40), mat('#4a2f1e'), { p: [hanche[0], hanche[1] + 0.075, 0], r: [Math.PI / 2, 0, 0], s: [1, 1.08 * large, 1] }); S.lier('bassin', c); }
   }
   g.scale.setScalar(h);
   g.mains = mains; g.tete = t; g.os = S; g.taille = h;

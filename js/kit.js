@@ -42,6 +42,18 @@ export function maille(geo, m, o = {}) {
   return x;
 }
 
+// Réunit des objets immobiles en un seul par matière : bien moins d'ordres de dessin pour un téléphone.
+export function fondre(g) {
+  const L = new Map(), R = new THREE.Group(), v = new THREE.Vector3(), n3 = new THREE.Matrix3(); g.updateMatrixWorld(true);
+  g.traverse((x) => { if (x.isMesh) { if (!L.has(x.material)) L.set(x.material, []); L.get(x.material).push(x); } });
+  for (const [m, l] of L) {
+    const P = [], N = [], U = [], I = [];
+    l.forEach((x) => { const q = x.geometry.attributes, d = P.length / 3, ix = x.geometry.index, k = ix ? ix.count : q.position.count; n3.getNormalMatrix(x.matrixWorld); for (let i = 0; i < q.position.count; i++) { v.fromBufferAttribute(q.position, i).applyMatrix4(x.matrixWorld); P.push(v.x, v.y, v.z); v.fromBufferAttribute(q.normal, i).applyMatrix3(n3).normalize(); N.push(v.x, v.y, v.z); U.push(q.uv ? q.uv.getX(i) : 0, q.uv ? q.uv.getY(i) : 0); } for (let i = 0; i < k; i++) I.push(d + (ix ? ix.getX(i) : i)); });
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); o.setIndex(I); R.add(maille(o, m));
+  }
+  return R;
+}
+
 // Ondulation de nage ou de vent, calculée par la carte graphique.
 export function onduler(m, { axe = 'z', selon = 'x', amp = 0.1, freq = 2, vit = 3, depuis = null } = {}) {
   const u = { value: 0 };
