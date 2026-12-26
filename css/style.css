@@ -48,7 +48,10 @@ button:hover { background: var(--doux); }
 button:disabled { opacity: .3; cursor: default; background: none; }
 :focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
 
-header { display: flex; align-items: center; padding: 6px calc(var(--marge) - 8px) 0 var(--marge); }
+header { display: flex; flex-wrap: wrap; align-items: center; padding: 6px calc(var(--marge) - 8px) 0 var(--marge); }
+#onglets { order: 1; flex: 1 0 100%; display: flex; justify-content: space-between; gap: 2px; margin: 0 8px 0 -10px; }
+#onglets button { min-height: 40px; padding: 0 12px; font-size: 15.5px; flex: 0 1 auto; white-space: nowrap; }
+#onglets button[aria-current] { background: var(--encre); color: var(--bas); }
 h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: auto; }
 
 #scene { touch-action: none; cursor: grab; min-height: 170px; }
@@ -70,7 +73,7 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: au
 #source { font-size: 13px; margin-top: 3px; }
 #source a { color: inherit; opacity: .84; text-underline-offset: 3px; display: inline-block; padding: 5px 0; }
 
-nav { padding: 0 var(--marge); }
+#frise { padding: 0 var(--marge); }
 #chapitres { display: flex; justify-content: space-between; margin: 0 -10px; }
 #chapitres button {
   padding: 0 10px; min-height: 36px; font-size: 14.5px; font-weight: 500; opacity: .75; white-space: nowrap;
@@ -115,8 +118,10 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 @media (min-width: 860px) and (min-aspect-ratio: 1/1) {
   :root { --marge: max(40px, env(safe-area-inset-left)); }
   #app { grid-template: auto minmax(0, 1fr) auto / minmax(340px, 34%) minmax(0, 1fr); padding-bottom: 16px; }
-  header, nav { grid-column: 1 / -1; }
+  header, #frise { grid-column: 1 / -1; }
   header { padding-top: 14px; }
+  #onglets { order: 0; flex: 0 1 auto; gap: 6px; margin: 0 auto; }
+  h1 { margin-right: 0; min-width: 190px; }
   #recit { grid-row: 2; align-self: center; max-height: 100%; padding-right: 0; }
   #scene { grid-row: 2; grid-column: 2; }
   #recit h2 { font-size: clamp(38px, 4.200vw, 60px); margin: 6px 0 16px; }
@@ -126,11 +131,13 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 /* Panneau étroit et bas, ou téléphone couché : même principe, plus serré. */
 @media (min-width: 600px) and (max-width: 859px) and (max-height: 760px), (min-width: 600px) and (max-height: 520px) {
   #app { grid-template: auto minmax(0, 1fr) auto / minmax(0, 46%) minmax(0, 1fr); }
-  header, nav { grid-column: 1 / -1; }
+  header, #frise { grid-column: 1 / -1; }
   #recit { grid-row: 2; align-self: center; max-height: 100%; padding-right: 0; }
   #recit h2 { font-size: clamp(28px, 5vw, 38px); }
   #scene { grid-row: 2; grid-column: 2; min-height: 0; }
+  #onglets { order: 0; flex: 0 1 auto; gap: 0; margin: 0 auto; }
+  h1 { margin-right: 0; }
 }
 @media (max-height: 520px) { #chapitres { display: none; } #recit h2 { font-size: 26px; } #texte { font-size: 15px; } }
-@media (max-width: 380px) { #recit, #texte { font-size: 15px; } header span { display: none; } }
+@media (max-width: 380px) { #onglets button { padding: 0 9px; font-size: 15px; } #recit, #texte { font-size: 15px; } header span { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Earthstory</title>
-<meta name="claude:search" content="Ligne du temps interactive en 3D, en français, du Big Bang à aujourd'hui. On avance d'étape en étape et chaque moment a sa scène 3D que l'on fait tourner : formation du Soleil, de la Terre et de la Lune, débuts de la vie, cinq extinctions de masse, dinosaures, évolution humaine. Une barre montre la place de chaque événement à l'échelle réelle.">
-<meta name="description" content="Du Big Bang à aujourd'hui : une ligne du temps en 3D.">
+<meta name="claude:search" content="Quatre lignes du temps interactives en 3D, en français, sous forme d'onglets : l'Univers et la vie du Big Bang à aujourd'hui, le mouvement des continents depuis 900 millions d'années sur un globe animé, l'histoire de la Belgique et l'histoire de la France. Chaque étape a sa scène 3D à faire tourner.">
+<meta name="description" content="L'Univers, les continents, la Belgique et la France : quatre lignes du temps en 3D.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14060c">
 <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
@@ -19,6 +19,7 @@
 <div id="app">
   <header>
     <h1>Earthstory</h1>
+    <nav id="onglets" aria-label="Frises"></nav>
     <button id="lecture" type="button" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icone-lecture" d="M7 4.5v15l12.5-7.5z"/></svg><span>Lecture</span>
     </button>
@@ -38,7 +39,7 @@
     <p id="source"><a href="https://github.com" target="_blank" rel="noopener"></a></p>
   </main>
 
-  <nav aria-label="Ligne du temps">
+  <nav id="frise" aria-label="Ligne du temps">
     <div id="chapitres"></div>
     <div id="piste">
       <button id="avant" type="button" aria-label="Étape précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8 1.8-1.8L11.100 12l6.200-6.200z"/></svg></button>

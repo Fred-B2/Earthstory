@@ -1,11 +1,24 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { ETAPES, CHAPITRES } from './etapes.js';
+import ONGLETS from './onglets.js';
 import { points } from './kit.js';
 import SCENES, { construire } from './scenes.js';
+import './globe.js';
+import './belgique.js';
+import './france.js';
 
 const $ = (id) => document.getElementById(id);
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
-const DEBUT = ETAPES[0].t, DUREE = 9000;
+const DUREE = 9000;
+
+// L'onglet affiché : ses étapes, ses chapitres, son point de départ dans le temps.
+let onglet, ETAPES, CHAPITRES, DEBUT, debuts;
+const places = new Map(); // dernière étape vue dans chaque onglet
+function choisir(o) {
+  onglet = o; ({ etapes: ETAPES, chapitres: CHAPITRES } = o); DEBUT = ETAPES[0].t;
+  // Une étape isolée au milieu d'un autre chapitre reste dans la tranche en cours.
+  debuts = CHAPITRES.map((c) => ETAPES.findIndex((e) => e.chapitre === c.id));
+}
+const trouver = (hash) => { for (const o of ONGLETS) { const i = o.etapes.findIndex((e) => `#${e.id}` === hash); if (i >= 0) return [o, i]; } return null; };
 const borner = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- Moteur 3D ---------- */
@@ -30,12 +43,12 @@ function demarrer3D() {
 
 const garde = new Map(); // scènes déjà construites, les plus récentes en dernier
 function obtenir(i) {
-  const e = ETAPES[i];
-  let s = garde.get(i);
-  if (s) { garde.delete(i); garde.set(i, s); return s; }
-  s = construire(e.scene, i); garde.set(i, s);
+  const n = ETAPES[i].scene;
+  let s = garde.get(n);
+  if (s) { garde.delete(n); garde.set(n, s); return s; }
+  s = construire(n, i); garde.set(n, s);
   if (garde.size > 6) {
-    const vieux = [...garde.keys()].find((k) => k !== i && k !== courant);
+    const vieux = [...garde.keys()].find((k) => k !== n && garde.get(k) !== active);
     garde.get(vieux).g.traverse((o) => { o.geometry?.dispose(); o.dispose?.(); [o.material].flat().forEach((m) => { if (m) { m.map?.dispose(); m.uniforms?.uM?.value?.dispose(); m.dispose(); } }); });
     garde.delete(vieux);
   }
@@ -43,7 +56,7 @@ function obtenir(i) {
 }
 
 const vue = { lacet: 0, tangage: 0.2, zoom: 1, elan: 0, repos: 0, dx: 0, dy: 0, d: 12, entree: 0 };
-let courant = -1, active = null, horloge = 0, avantT = 0, sale = true;
+let active = null, horloge = 0, avantT = 0, sale = true;
 
 function cadrer(net) {
   if (!active) return;
@@ -72,7 +85,8 @@ function image(ms) {
   else {
     horloge += dt; vue.entree *= Math.exp(-dt * 4.5); vue.repos += dt;
     vue.lacet += vue.elan * dt; vue.elan *= Math.exp(-dt * 3);
-    if (vue.repos > 2.5 && !active.borne) vue.lacet += dt * 0.07 * borner((vue.repos - 2.5) / 2, 0, 1);
+    if (vue.retour) { const k = Math.exp(-dt * 2.2); vue.lacet = Math.atan2(Math.sin(vue.lacet), Math.cos(vue.lacet)) * k; vue.tangage += ((active.tangage ?? 0.2) - vue.tangage) * (1 - k); }
+    if (vue.repos > 2.5 && !active.borne && !active.viser) vue.lacet += dt * 0.07 * borner((vue.repos - 2.5) / 2, 0, 1);
   }
   if (active.borne) vue.lacet = borner(vue.lacet, -active.borne, active.borne);
   dessiner();
@@ -82,15 +96,18 @@ SCENES.signal = () => { sale = true; };
 
 function montrer(i) {
   const e = ETAPES[i];
-  if (active) monde.remove(active.g);
-  active = obtenir(i); monde.add(active.g);
+  const avant = active, suite = avant && avant === obtenir(i); // même scène : elle évolue sans coupure
+  active = obtenir(i); active.viser?.(e, horloge, !suite || calme.matches);
+  if (avant && !suite) monde.remove(avant.g);
+  if (!suite) monde.add(active.g);
   const x = fond.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
   g.addColorStop(0, e.ciel[0]); g.addColorStop(0.62, e.ciel[1]); x.fillStyle = g; x.fillRect(0, 0, 4, 256); texFond.needsUpdate = true;
   const j = { c: '#fff6e8', f: 3, ciel: '#ffffff', sol: '#5a5048', a: 1.5, pos: [3, 5, 4], ...active.jour };
   soleil.color.set(j.c); soleil.intensity = j.f; soleil.position.set(...j.pos).normalize().multiplyScalar(9);
   ambiance.color.set(j.ciel); ambiance.groundColor.set(j.sol); ambiance.intensity = j.a;
   contre.color.set(e.ciel[0]); contre.intensity = 1.5; contre.position.set(-j.pos[0], 2, -j.pos[2]);
-  Object.assign(vue, { lacet: active.lacet || 0, tangage: active.tangage ?? 0.2, zoom: 1, elan: 0, repos: 0, entree: calme.matches ? 0 : 1 });
+  if (suite) { vue.retour = !calme.matches; vue.elan = 0; if (calme.matches) vue.lacet = active.lacet || 0; vue.repos = 0; sale = true; return; }
+  Object.assign(vue, { retour: false, lacet: active.lacet || 0, tangage: active.tangage ?? 0.2, zoom: 1, elan: 0, repos: 0, entree: calme.matches ? 0 : 1 });
   horloge = 0; cadrer(true); sale = true;
 }
 
@@ -99,7 +116,7 @@ function montrer(i) {
 const nombre = (n, d = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });
 // Toute l'histoire ramenée à une année : Big Bang le 1er janvier, aujourd'hui le 31 décembre à minuit.
 function calendrier(t) {
-  const debut = 'Si tout tenait en une année :';
+  const debut = onglet.annee;
   if (t === 0) return `${debut} 31 décembre, minuit pile`;
   const s = 365 * 86400 * (1 - t / DEBUT), d = new Date(Date.UTC(2023, 0, 1) + s * 1000), j = d.getUTCDate(), reste = 365 * 86400 - s;
   if (reste < 60) return `${debut} 31 déc., ${nombre(reste)} s avant minuit`;
@@ -133,8 +150,6 @@ function reperes(i) {
   $('calendrier').textContent = calendrier(e.t);
 }
 
-// Les tranches de la frise suivent l'ordre du temps ; une étape « Terre » isolée au milieu de la vie reste dans la tranche « Vie ».
-const debuts = CHAPITRES.map((c) => ETAPES.findIndex((e) => e.chapitre === c.id));
 const chapitreDe = (i) => CHAPITRES[debuts.filter((d) => d <= i).length - 1].id;
 
 let attente = 0, demande = -1;
@@ -142,8 +157,10 @@ function aller(i, { net = false } = {}) {
   i = borner(i, 0, ETAPES.length - 1);
   if (i === demande) return;
   demande = i; reperes(i); clearTimeout(attente); programmer();
+  places.set(onglet, i);
   try { history.replaceState(null, '', `#${ETAPES[i].id}`); } catch { /* cadre sans adresse */ }
-  $('voile').classList.remove('leve'); $('recit').classList.add('change');
+  const suite = active && garde.get(ETAPES[i].scene) === active;
+  if (!suite) $('voile').classList.remove('leve'); $('recit').classList.add('change');
   attente = setTimeout(() => {
     ecrire(i);
     // Une image de répit pour que le voile et le texte s'affichent avant la sculpture de la scène.
@@ -151,7 +168,7 @@ function aller(i, { net = false } = {}) {
       if (demande !== i) return;
       $('recit').classList.remove('change');
       if (rendu) { try { montrer(i); } catch (x) { console.error(x); } }
-      courant = i; $('voile').classList.add('leve');
+      $('voile').classList.add('leve');
       attente = setTimeout(() => { if (rendu && demande === i && i + 1 < ETAPES.length) (window.requestIdleCallback || setTimeout)(() => { if (demande === i) obtenir(i + 1); }); }, 1400);
     }, 0));
   }, net ? 0 : 260);
@@ -168,20 +185,31 @@ function jouer(v) {
 
 /* ---------- Construction de la page ---------- */
 
-const dernier = ETAPES.length - 1;
-$('curseur').max = dernier;
-// Le centre du curseur va de 11 px à (largeur - 11 px) : les crans suivent la même règle.
-$('crans').append(...ETAPES.map((e, i) => { const x = document.createElement('i'); if (e.crise) x.className = 'crise'; else if (debuts.includes(i)) x.className = 'debut'; x.style.left = `calc(11px + (100% - 22px) * ${i / dernier})`; return x; }));
-$('chapitres').append(...CHAPITRES.map((c, k) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c.id; b.textContent = c.nom; b.onclick = () => { jouer(false); aller(debuts[k]); }; return b; }));
-$('reel').append(...ETAPES.map((e) => { const x = document.createElement('b'); x.style.left = `${(1 - e.t / DEBUT) * 100}%`; return x; }));
-CHAPITRES.forEach((c, k) => {
-  const h = document.createElement('h3'); h.textContent = c.nom; $('liste-corps').append(h);
-  ETAPES.slice(debuts[k], debuts[k + 1]).forEach((e, j) => {
-    const b = document.createElement('button'), t = document.createElement('span'), d = document.createElement('span');
-    b.type = 'button'; b.dataset.i = debuts[k] + j; t.textContent = fine(e.titre); d.textContent = fine(e.date); if (e.crise) b.className = 'crise';
-    b.append(t, d); b.onclick = () => { $('liste').close(); jouer(false); aller(debuts[k] + j); }; $('liste-corps').append(b);
+const aiguille = $('aiguille');
+function dresser() {
+  const dernier = ETAPES.length - 1;
+  $('curseur').max = dernier;
+  // Le centre du curseur va de 11 px à (largeur - 11 px) : les crans suivent la même règle.
+  $('crans').replaceChildren(...ETAPES.map((e, i) => { const x = document.createElement('i'); if (e.crise) x.className = 'crise'; else if (debuts.includes(i)) x.className = 'debut'; x.style.left = `calc(11px + (100% - 22px) * ${i / dernier})`; return x; }));
+  $('chapitres').replaceChildren(...CHAPITRES.map((c, k) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c.id; b.textContent = c.nom; b.onclick = () => { jouer(false); aller(debuts[k]); }; return b; }));
+  $('reel').replaceChildren(aiguille, ...ETAPES.map((e) => { const x = document.createElement('b'); x.style.left = `${(1 - e.t / DEBUT) * 100}%`; return x; }));
+  $('liste-corps').replaceChildren(); $('liste-titre').textContent = onglet.liste;
+  CHAPITRES.forEach((c, k) => {
+    const h = document.createElement('h3'); h.textContent = c.nom; $('liste-corps').append(h);
+    ETAPES.slice(debuts[k], debuts[k + 1]).forEach((e, j) => {
+      const b = document.createElement('button'), t = document.createElement('span'), d = document.createElement('span');
+      b.type = 'button'; b.dataset.i = debuts[k] + j; t.textContent = fine(e.titre); d.textContent = fine(e.date); if (e.crise) b.className = 'crise';
+      b.append(t, d); b.onclick = () => { $('liste').close(); jouer(false); aller(debuts[k] + j); }; $('liste-corps').append(b);
+    });
   });
-});
+  document.querySelectorAll('#onglets button').forEach((b) => (b.dataset.o === onglet.id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+}
+
+function ouvrir(o, i = places.get(o) ?? 0) {
+  if (o === onglet) return aller(i);
+  jouer(false); choisir(o); dresser(); demande = -1; aller(i);
+}
+$('onglets').append(...ONGLETS.map((o) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.o = o.id; b.textContent = o.nom; b.onclick = () => ouvrir(o); return b; }));
 
 /* ---------- Gestes ---------- */
 
@@ -203,7 +231,7 @@ const zone = $('scene');
 zone.addEventListener('pointerdown', (e) => { try { zone.setPointerCapture(e.pointerId); } catch { /* déjà relâché */ } doigts.set(e.pointerId, [e.clientX, e.clientY]); vue.elan = 0; ecart = 0; });
 zone.addEventListener('pointermove', (e) => {
   const p = doigts.get(e.pointerId); if (!p) return;
-  const dx = e.clientX - p[0], dy = e.clientY - p[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]); vue.repos = 0; sale = true;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]); vue.repos = 0; vue.retour = false; sale = true;
   if (doigts.size === 2) { const [a, b] = [...doigts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) vue.zoom = borner(vue.zoom * n / ecart, 0.7, 2.6); ecart = n; return; }
   vue.lacet -= dx * 0.009; vue.tangage = borner(vue.tangage + dy * 0.006, -0.12, 1.25); vue.elan = -dx * 0.25;
 });
@@ -218,12 +246,12 @@ $('recit').addEventListener('pointerup', (e) => { if (!appui) return; const dx =
 $('recit').addEventListener('pointercancel', () => { appui = null; });
 
 addEventListener('resize', taille);
-addEventListener('hashchange', () => { const i = ETAPES.findIndex((e) => `#${e.id}` === location.hash); if (i >= 0) aller(i); });
+addEventListener('hashchange', () => { const x = trouver(location.hash); if (x) ouvrir(...x); });
 
 demarrer3D(); taille();
-const depart = ETAPES.findIndex((e) => `#${e.id}` === location.hash);
-aller(depart < 0 ? 0 : depart, { net: true });
+const [premier, depart] = trouver(location.hash) || [ONGLETS[0], 0];
+choisir(premier); dresser(); aller(depart, { net: true });
 requestAnimationFrame(image);
 
 // Pour les essais : figer une scène à un instant donné.
-window.__essai = { aller, montrer, figer: (i, t) => { ecrire(i); reperes(i); demande = courant = i; montrer(i); $('voile').classList.add('leve'); $('recit').classList.remove('change'); vue.entree = 0; horloge = t; dessiner(); }, vue, info: () => rendu.info.render };
+window.__essai = { aller, montrer, onglet: (id) => { choisir(ONGLETS.find((o) => o.id === id)); dresser(); return ETAPES.map((e) => e.id); }, figer: (i, t) => { ecrire(i); reperes(i); demande = i; montrer(i); $('voile').classList.add('leve'); $('recit').classList.remove('change'); vue.entree = 0; horloge = t; dessiner(); }, vue, info: () => rendu.info.render };

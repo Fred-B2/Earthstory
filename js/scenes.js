@@ -616,3 +616,4 @@ S.aujourdhui = () => {
 };
 
 export function construire(nom, i) { semer(i + 1); return S[nom](); }
+export { sph, lueur, disque, tout, eau, herbe, pierres, fronde, arbreRond, fumee, poser, vivant };
