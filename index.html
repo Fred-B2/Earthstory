@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Earthstory</title>
+<meta name="claude:search" content="Ligne du temps interactive en 3D, en français, du Big Bang à aujourd'hui. On avance d'étape en étape et chaque moment a sa scène 3D que l'on fait tourner : formation du Soleil, de la Terre et de la Lune, débuts de la vie, cinq extinctions de masse, dinosaures, évolution humaine. Une barre montre la place de chaque événement à l'échelle réelle.">
+<meta name="description" content="Du Big Bang à aujourd'hui : une ligne du temps en 3D.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14060c">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="toile" aria-hidden="true"></canvas>
+<div id="voile" aria-hidden="true"></div>
+
+<div id="app">
+  <header>
+    <h1>Earthstory</h1>
+    <button id="lecture" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icone-lecture" d="M7 4.5v15l12.5-7.5z"/></svg><span>Lecture</span>
+    </button>
+    <button id="ouvrir" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v2.4H4zm0 5.3h16v2.4H4zm0 5.3h16v2.4H4z"/></svg><span>Étapes</span>
+    </button>
+  </header>
+
+  <div id="scene" role="img" aria-label="Scène 3D"></div>
+
+  <main id="recit" aria-live="polite">
+    <p id="date">13,8 milliards d'années</p>
+    <h2 id="titre">Le Big Bang</h2>
+    <p id="perte" hidden></p>
+    <p id="texte">Chargement de la première scène.</p>
+    <p id="note"></p>
+    <p id="source"><a href="https://github.com" target="_blank" rel="noopener"></a></p>
+  </main>
+
+  <nav aria-label="Ligne du temps">
+    <div id="chapitres"></div>
+    <div id="piste">
+      <button id="avant" type="button" aria-label="Étape précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8 1.8-1.8L11.100 12l6.200-6.200z"/></svg></button>
+      <div id="rail">
+        <div id="crans" aria-hidden="true"></div>
+        <input id="curseur" type="range" min="0" value="0" step="1" aria-label="Choisir une étape">
+      </div>
+      <button id="apres" type="button" aria-label="Étape suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 4l8 8-8 8-1.800-1.800L12.900 12 6.700 5.800z"/></svg></button>
+    </div>
+    <div id="reel" aria-hidden="true"><i id="aiguille"></i></div>
+    <p id="calendrier"></p>
+  </nav>
+</div>
+
+<dialog id="liste" aria-labelledby="liste-titre">
+  <div class="tete">
+    <h2 id="liste-titre">Toutes les étapes</h2>
+    <button id="fermer" type="button">Fermer</button>
+  </div>
+  <div id="liste-corps"></div>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

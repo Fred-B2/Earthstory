@@ -1,0 +1,212 @@
+// Briques communes aux scènes : matières, socles, planètes, particules.
+import * as THREE from '../vendor/three.module.min.js';
+import { sculpter, cap, ell } from './sculpture.js';
+
+export { THREE, sculpter, cap, ell };
+export const TAU = Math.PI * 2;
+export const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// Hasard reproductible : une scène est identique à chaque visite.
+let graine = 1;
+export const semer = (n) => { graine = n * 7919 + 13; };
+export const alea = (a = 0, b = 1) => {
+  graine = (graine + 0x6d2b79f5) | 0;
+  let t = Math.imul(graine ^ (graine >>> 15), 1 | graine);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return a + ((t ^ (t >>> 14)) >>> 0) / 4294967296 * (b - a);
+};
+
+const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+export function bruit(x, y, z = 0) {
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
+  const f = (v) => v * v * (3 - 2 * v), u = f(x - X), v = f(y - Y), w = f(z - Z);
+  const m = (a, b, t) => a + (b - a) * t;
+  const p = (k) => m(m(h3(X, Y, Z + k), h3(X + 1, Y, Z + k), u), m(h3(X, Y + 1, Z + k), h3(X + 1, Y + 1, Z + k), u), v);
+  return m(p(0), p(1), w) * 2 - 1;
+}
+
+export const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0, ...o });
+export function maille(geo, m, o = {}) {
+  const x = new THREE.Mesh(geo, m);
+  x.castShadow = o.ombre !== false; x.receiveShadow = o.recoit !== false;
+  if (o.p) x.position.set(...o.p);
+  if (o.r) x.rotation.set(...o.r);
+  if (o.s) Array.isArray(o.s) ? x.scale.set(...o.s) : x.scale.setScalar(o.s);
+  return x;
+}
+
+// Ondulation de nage ou de vent, calculée par la carte graphique.
+export function onduler(m, { axe = 'z', selon = 'x', amp = 0.1, freq = 2, vit = 3, depuis = null } = {}) {
+  const u = { value: 0 };
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uT = u;
+    const poids = depuis === null ? '1.0' : `clamp((position.${selon} - ${depuis.toFixed(3)}), 0.0, 3.0)`;
+    s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>\ntransformed.${axe} += sin(position.${selon} * ${freq.toFixed(3)} - uT * ${vit.toFixed(3)}) * ${amp.toFixed(3)} * ${poids};`);
+  };
+  m.customProgramCacheKey = () => [axe, selon, amp, freq, vit, depuis].join();
+  return (t) => { u.value = t; };
+}
+
+// Animal sculpté, prêt à poser.
+export function creature(formes, { n, motif, rug = 0.75, onde, ...o } = {}) {
+  const m = mat('#fff', { vertexColors: true, roughness: rug });
+  const x = maille(sculpter(formes, { n, motif }), m, o);
+  if (onde) x.userData.maj = onduler(m, onde);
+  return x;
+}
+
+// Tache de peau : assombrit selon un bruit.
+export const tache = (f = 6, a = 0.25) => (c, x, y, z) => { const k = 1 + a * bruit(x * f, y * f, z * f); return c.map((v) => v * k); };
+
+// Socle rocheux arrondi. socle.h(x, z) donne la hauteur du sol.
+export function socle({ r = 2.6, dessus = '#8a7a55', dessus2, flanc = '#5a4634', relief = 0.12, freq = 1.3, haut = 0.95, y = -1.1, creux = 0 } = {}) {
+  const sol = (x, z) => relief * (bruit(x * freq + 5, 3, z * freq) + 0.4 * bruit(x * freq * 2.7, 9, z * freq * 2.7)) - creux * Math.exp(-(x * x + z * z) / (r * r * 0.3));
+  const pts = [];
+  for (let i = 0; i <= 22; i++) pts.push(new THREE.Vector2(r * i / 22 + 1e-4, 0));
+  for (let i = 1; i <= 12; i++) { const k = i / 12; pts.push(new THREE.Vector2(r * (1 - 0.62 * k ** 1.7) * (i === 12 ? 0.01 : 1) + 1e-4, -haut * k - 0.03)); }
+  const g = new THREE.LatheGeometry(pts, 84), P = g.attributes.position, col = [];
+  const A = new THREE.Color(dessus), A2 = new THREE.Color(dessus2 || dessus), F = new THREE.Color(flanc), c = new THREE.Color();
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), yy = P.getY(i), z = P.getZ(i), d = Math.hypot(x, z);
+    if (yy > -0.001) { P.setY(i, sol(x, z) - 0.09 * lisse(r * 0.88, r, d)); c.copy(A).lerp(A2, lisse(-0.4, 0.5, bruit(x * 2.1, 1, z * 2.1))); }
+    else { const k = 1 + 0.13 * bruit(x * 2.2, yy * 3, z * 2.2); P.setX(i, x * k); P.setZ(i, z * k); c.copy(F).multiplyScalar(0.8 + 0.3 * bruit(1, yy * 9, 2) + 0.12 * bruit(x * 4, yy * 4, z * 4)); }
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  // Raccord : la première et la dernière colonne se superposent, on leur donne la même normale.
+  const Q = g.attributes.normal, nb = pts.length;
+  for (let j = 0; j < nb; j++) { const f = 84 * nb + j, v = new THREE.Vector3().fromBufferAttribute(Q, j).add(new THREE.Vector3().fromBufferAttribute(Q, f)).normalize(); Q.setXYZ(j, v.x, v.y, v.z); Q.setXYZ(f, v.x, v.y, v.z); }
+  const m = maille(g, mat('#fff', { vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), { p: [0, y, 0], ombre: false });
+  m.h = (x, z) => y + sol(x, z);
+  return m;
+}
+
+const bidon = new THREE.Object3D();
+// Copies multiples d'une même forme. f(o, i) place la copie i.
+export function semis(geo, m, n, f, o = {}) {
+  const x = new THREE.InstancedMesh(geo, m, n);
+  x.castShadow = o.ombre !== false; x.receiveShadow = true; x.frustumCulled = false;
+  x.placer = (g) => {
+    for (let i = 0; i < n; i++) {
+      bidon.position.set(0, 0, 0); bidon.rotation.set(0, 0, 0); bidon.scale.set(1, 1, 1);
+      const c = g(bidon, i); bidon.updateMatrix(); x.setMatrixAt(i, bidon.matrix);
+      if (c) x.setColorAt(i, new THREE.Color(c));
+    }
+    x.instanceMatrix.needsUpdate = true;
+  };
+  x.placer(f);
+  return x;
+}
+
+export function caillou(r = 1, det = 2, a = 0.28) {
+  const g = new THREE.IcosahedronGeometry(r, det), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(P, i); v.multiplyScalar(1 + a * bruit(v.x * 1.7 / r + 3, v.y * 1.7 / r, v.z * 1.7 / r)); P.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals();
+  return g;
+}
+
+// Bouffées : fumée, vapeur, flammes. f(o, k, i) avec k de 0 à 1 au fil de la vie de la bouffée.
+export function bouffees(n, m, f, { vit = 0.2, r = 1 } = {}) {
+  const x = semis(new THREE.IcosahedronGeometry(r, 2), m, n, () => {}, { ombre: false });
+  x.receiveShadow = false;
+  const ph = Array.from({ length: n }, (_, i) => (i + alea(0, 0.6)) / n);
+  x.userData.maj = (t) => x.placer((o, i) => f(o, (ph[i] + t * vit) % 1, i));
+  x.userData.maj(0);
+  return x;
+}
+
+// Nuage de points lumineux. init(i) => {p, c, s}. `mouv` est du GLSL qui modifie `p` (uT = temps, aG = graine).
+export function points(n, init, mouv = '', { additif = true, taille = 1 } = {}) {
+  const p = new Float32Array(n * 3), c = new Float32Array(n * 3), s = new Float32Array(n), a = new Float32Array(n), k = new THREE.Color();
+  for (let i = 0; i < n; i++) { const o = init(i); p.set(o.p, i * 3); k.set(o.c); c.set([k.r, k.g, k.b], i * 3); s[i] = o.s ?? 1; a[i] = alea(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aC', new THREE.BufferAttribute(c, 3));
+  g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); g.setAttribute('aG', new THREE.BufferAttribute(a, 1));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: additif ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: { uT: { value: 0 }, uPx: points.px },
+    vertexShader: `attribute vec3 aC; attribute float aS, aG; uniform float uT, uPx; varying vec3 vC; varying float vA;
+      void main(){ vec3 p = position; float s = aS, al = 1.; vC = aC; ${mouv}
+      vec4 m = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * m; vA = al; gl_PointSize = max(1.2, s * ${taille.toFixed(2)} * uPx / -m.z); }`,
+    fragmentShader: `varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = exp(-d*d*3.5) * smoothstep(1., .6, d) * vA; gl_FragColor = vec4(vC, a);
+      #include <colorspace_fragment>
+      }`,
+  });
+  const x = new THREE.Points(g, m);
+  x.frustumCulled = false; x.userData.maj = (t) => { m.uniforms.uT.value = t; };
+  return x;
+}
+points.px = { value: 60 };
+
+export const etoiles = (n = 500, c = ['#ffffff', '#cfe4ff', '#ffe3c2']) => points(n, () => {
+  const u = alea(-1, 1), f = alea(0, TAU), q = Math.sqrt(1 - u * u), R = alea(45, 70);
+  return { p: [R * q * Math.cos(f), R * u, R * q * Math.sin(f)], c: c[Math.floor(alea(0, c.length))], s: alea(2.2, 6.5) };
+}, 'al = .55 + .4 * sin(uT * 1.5 + aG * 60.);');
+
+export const plancton = (n = 160, c = '#d8fff0', e = 3.4) => points(n, () => ({ p: [alea(-e, e), alea(-1.4, 2.6), alea(-e, e)], c, s: alea(0.25, 0.8) }),
+  'p.x += sin(uT*.3 + aG*40.)*.35; p.y += sin(uT*.22 + aG*70.)*.3; al = .55;');
+
+// Halo doux face à la caméra.
+export function halo(c, taille, force = 1) {
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uC: { value: new THREE.Color(c) }, uF: { value: force }, uS: { value: taille } },
+    vertexShader: 'varying vec2 vP; uniform float uS; void main(){ vP = position.xy*2.; vec4 m = modelViewMatrix*vec4(0.,0.,0.,1.); m.xy += position.xy*uS; gl_Position = projectionMatrix*m; }',
+    fragmentShader: `varying vec2 vP; uniform vec3 uC; uniform float uF; void main(){ float d = length(vP); float a = pow(max(0., 1.-d), 2.2)*uF; gl_FragColor = vec4(uC, a);
+      #include <colorspace_fragment>
+    }`,
+  });
+  const x = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); x.frustumCulled = false; x.force = m.uniforms.uF;
+  return x;
+}
+
+const BRUIT_GLSL = `
+float h(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+ return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }`;
+
+const SURFACES = {
+  fondue: 'float r = abs(fbm(p*2.6+uT*.03)-.5)*2.; float g = 1.-smoothstep(.0,.22,r); float q = fbm(p*5.); c = mix(vec3(.05,.018,.015), vec3(.2,.06,.04), q); e = mix(vec3(.75,.07,.01), vec3(1.,.55,.12), g)*(pow(g,1.5)*1.25 + .1*q);',
+  ocean: 'float r = fbm(p*2.1+3.); c = mix(vec3(.01,.09,.2), vec3(.02,.2,.32), r); float t = smoothstep(.62,.64,r); c = mix(c, vec3(.2,.15,.12), t); sp = (1.-t); nu = smoothstep(.5,.72, fbm(p*vec3(2.6,4.2,2.6)+vec3(uT*.02,0.,9.)));',
+  neige: 'float r = fbm(p*2.4); float k = 1.-smoothstep(.0,.035,abs(fbm(p*3.4+2.)-.5)); c = mix(vec3(.62,.76,.84), vec3(.95,.98,1.), smoothstep(.3,.6,r)); c = mix(c, vec3(.16,.42,.56), k*.75); c = mix(c, vec3(.5,.47,.45), smoothstep(.66,.7,fbm(p*3.+8.))*.6); nu = .35*smoothstep(.55,.75, fbm(p*3.+vec3(uT*.02,4.,0.)));',
+  soleil: 'float r = fbm(p*4.+vec3(0.,uT*.12,uT*.05)), q = fbm(p*9.-uT*.1); e = mix(vec3(.95,.25,.02), vec3(1.,.86,.42), smoothstep(.25,.7,r*.7+q*.35)); c = vec3(0.);',
+  roche: 'float r = fbm(p*2.2), q = fbm(p*8.); c = mix(vec3(.28,.27,.27), vec3(.72,.7,.67), smoothstep(.35,.6,r)*.75+q*.25);',
+  cretace: 'float r = fbm(p*1.7+11.); float t = smoothstep(.5,.52,r); c = mix(vec3(.02,.17,.3), mix(vec3(.12,.27,.1), vec3(.5,.4,.22), smoothstep(.55,.68,r)), t); sp=(1.-t)*.7; nu = .8*smoothstep(.54,.72, fbm(p*vec3(2.6,4.,2.6)+vec3(uT*.02,0.,9.)));',
+  reelle: `vec3 q = normalize(p); vec2 uv = vec2(atan(q.x,q.z)/6.2831853+.5, 1.-acos(clamp(q.y,-1.,1.))/3.1415927); vec4 m = texture2D(uM, uv); float la = abs(q.y), t = smoothstep(.35,.65,m.r);
+   vec3 sol = mix(vec3(.1,.27,.09), vec3(.62,.48,.28), smoothstep(.18,.32,la)*(1.-smoothstep(.45,.6,la))*smoothstep(.32,.55,fbm(p*3.))); sol = mix(sol, vec3(.2,.3,.16), smoothstep(.55,.7,la)); sol = mix(sol, vec3(.93,.96,.98), smoothstep(.88,.93,la+.05*fbm(p*6.)));
+   c = mix(vec3(.015,.1,.22), sol, t); c = mix(c, vec3(.93,.96,.98), smoothstep(.95,.97,q.y)); sp = 1.-t; nuit = m.g; nu = .75*smoothstep(.52,.74, fbm(p*vec3(2.8,4.6,2.8)+vec3(uT*.02,0.,3.)));`,
+};
+
+export function planete(genre, r = 1.6, { soleil = [4, 2.4, 4], air = '#8fd0ff', aire = 0.9, carte } = {}) {
+  const u = { uT: { value: 0 }, uL: { value: new THREE.Vector3(...soleil).normalize() }, uA: { value: new THREE.Color(air) }, uAir: { value: aire }, uM: { value: carte || null } };
+  const m = new THREE.ShaderMaterial({
+    uniforms: u,
+    vertexShader: 'varying vec3 vP, vN, vV; void main(){ vP = normalize(position); vec4 w = modelMatrix*vec4(position,1.); vN = normalize(mat3(modelMatrix)*normal); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `varying vec3 vP, vN, vV; uniform float uT, uAir; uniform vec3 uL, uA; uniform sampler2D uM; ${BRUIT_GLSL}
+      void main(){ vec3 p = vP, c = vec3(.5), e = vec3(0.); float sp = 0., nu = 0., nuit = 0.; ${SURFACES[genre]}
+      vec3 N = normalize(vN), V = normalize(vV); float l = dot(N,uL), j = smoothstep(-.12,.45,l);
+      c = mix(c, vec3(.95), nu); vec3 o = c*(j*1.12+.035); o += sp*(1.-nu)*pow(max(0.,dot(N,normalize(uL+V))),60.)*.5*j;
+      float b = 1.-max(0.,dot(N,V)); o += uA*pow(b,3.)*uAir*(.15+.85*smoothstep(-.3,.4,l)); o += e*(1. - .35*b);
+      o += vec3(1.,.72,.34)*nuit*1.5*(1.-smoothstep(-.1,.16,l))*(1.-nu*.6);
+      gl_FragColor = vec4(o,1.);
+      #include <colorspace_fragment>
+      }`,
+  });
+  const x = new THREE.Mesh(new THREE.SphereGeometry(r, 72, 48), m);
+  x.userData.maj = (t) => { u.uT.value = t; };
+  return x;
+}
+
+export function groupe(...x) { const g = new THREE.Group(); if (x.length) g.add(...x.flat()); return g; }
+export function tube(pts, r, m, o) { return maille(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 40, r, 7), m, o); }
+
+// Feuille ou pétale bombé, base à l'origine, pointe vers +y.
+export function feuille(L = 1, l = 0.35, bombe = 0.2) {
+  const g = new THREE.PlaneGeometry(1, 1, 8, 12), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const v = P.getY(i) + 0.5, u = P.getX(i) * 2, w = l * Math.sin(Math.PI * Math.pow(v, 0.75)) ** 0.8; P.setXYZ(i, u * w, v * L, bombe * (u * u * w - Math.sin(v * Math.PI) * 0.6)); }
+  g.computeVertexNormals();
+  return g;
+}

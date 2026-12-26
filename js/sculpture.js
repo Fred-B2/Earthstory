@@ -1,0 +1,109 @@
+// Petit atelier de sculpture : on assemble des capsules et des ellipsoïdes
+// qui se fondent les uns dans les autres, puis on en tire un maillage lisse.
+// Repère : l'animal regarde vers +x, y est la hauteur, z la largeur.
+import * as THREE from '../vendor/three.module.min.js';
+
+const rgb = new Map();
+const couleur = (c) => {
+  if (!rgb.has(c)) { const k = new THREE.Color(c); rgb.set(c, [k.r, k.g, k.b]); }
+  return rgb.get(c);
+};
+
+// Capsule de a vers b, rayon ra puis rb. Options : m = symétrie en z, k = fondu, creux = retire de la matière.
+export const cap = (a, b, ra, rb, c, o = {}) => ({ a, b, ra, rb, c, k: 0.08, ...o });
+// Ellipsoïde de centre p et de rayons r. Option : rot = rotation dans le plan xy.
+export const ell = (p, r, c, o = {}) => ({ p, r, c, k: 0.08, ...o });
+
+const miroir = (q) => (q.p
+  ? { ...q, p: [q.p[0], q.p[1], -q.p[2]], m: 0 }
+  : { ...q, a: [q.a[0], q.a[1], -q.a[2]], b: [q.b[0], q.b[1], -q.b[2]], m: 0 });
+
+function boite(q) {
+  if (q.p) { const R = q.rot ? Math.max(q.r[0], q.r[1]) : 0; return [0, 1, 2].map((i) => { const r = i < 2 && R ? R : q.r[i]; return [q.p[i] - r, q.p[i] + r]; }); }
+  const r = Math.max(q.ra, q.rb);
+  return [0, 1, 2].map((i) => [Math.min(q.a[i], q.b[i]) - r, Math.max(q.a[i], q.b[i]) + r]);
+}
+
+export function sculpter(formes, { n = 88, motif } = {}) {
+  const P = [];
+  for (const q of formes) { P.push(q); if (q.m) P.push(miroir(q)); }
+  const B = [[9, -9], [9, -9], [9, -9]];
+  for (const q of P) if (!q.creux) boite(q).forEach((b, i) => { B[i][0] = Math.min(B[i][0], b[0]); B[i][1] = Math.max(B[i][1], b[1]); });
+  const pas = Math.max(...B.map((b) => b[1] - b[0])) / n;
+  const O = B.map((b) => b[0] - 3 * pas);
+  const N = B.map((b) => Math.ceil((b[1] - b[0]) / pas) + 7);
+  const [X, Y, Z] = N, XY = X * Y;
+  const D = new Float32Array(XY * Z).fill(1e3), C = new Float32Array(XY * Z * 3);
+
+  for (const q of P) {
+    const marge = q.k + 3 * pas, col = couleur(q.c);
+    const [lo, hi] = [0, 1].map((s) => boite(q).map((b, i) => Math.min(N[i] - 1, Math.max(0, Math[s ? 'ceil' : 'floor']((b[s] + (s ? marge : -marge) - O[i]) / pas)))));
+    const cs = Math.cos(q.rot || 0), sn = Math.sin(q.rot || 0);
+    let ab, l2;
+    if (!q.p) { ab = [0, 1, 2].map((i) => q.b[i] - q.a[i]); l2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1e-9; }
+    for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) {
+      const x = O[0] + i * pas, y = O[1] + j * pas, z = O[2] + k * pas;
+      let d;
+      if (q.p) {
+        const u = x - q.p[0], v = y - q.p[1], w = z - q.p[2];
+        const a = (u * cs + v * sn) / q.r[0], b = (-u * sn + v * cs) / q.r[1], c = w / q.r[2];
+        const k0 = Math.sqrt(a * a + b * b + c * c), k1 = Math.sqrt((a / q.r[0]) ** 2 + (b / q.r[1]) ** 2 + (c / q.r[2]) ** 2);
+        d = k1 < 1e-6 ? -Math.min(...q.r) : k0 * (k0 - 1) / k1;
+      } else {
+        const u = x - q.a[0], v = y - q.a[1], w = z - q.a[2];
+        const t = Math.min(1, Math.max(0, (u * ab[0] + v * ab[1] + w * ab[2]) / l2));
+        d = Math.hypot(u - ab[0] * t, v - ab[1] * t, w - ab[2] * t) - q.ra - (q.rb - q.ra) * t;
+      }
+      const g = i + j * X + k * XY, e = D[g];
+      let h;
+      if (q.creux) {
+        h = Math.min(1, Math.max(0, 0.5 - (e + d) / (2 * q.k)));
+        D[g] = e + (-d - e) * h + q.k * h * (1 - h);
+        if (e > 100) { D[g] = e; continue; }
+      } else {
+        h = Math.min(1, Math.max(0, 0.5 + (e - d) / (2 * q.k)));
+        D[g] = e + (d - e) * h - q.k * h * (1 - h);
+      }
+      for (let s = 0; s < 3; s++) C[g * 3 + s] += (col[s] - C[g * 3 + s]) * h;
+    }
+  }
+
+  // Maillage par « surface nets » : un sommet par cellule traversée par la surface.
+  const pos = [], cou = [], idx = [], V = new Int32Array(XY * Z).fill(-1);
+  const coin = [0, 1, X, X + 1, XY, XY + 1, XY + X, XY + X + 1];
+  for (let k = 0; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 0; i < X - 1; i++) {
+    const g = i + j * X + k * XY;
+    let m = 0;
+    for (let s = 0; s < 8; s++) if (D[g + coin[s]] < 0) m |= 1 << s;
+    if (!m || m === 255) continue;
+    let sx = 0, sy = 0, sz = 0, nb = 0;
+    for (let s = 0; s < 8; s++) for (let b = 1; b < 8; b <<= 1) {
+      const r = s | b;
+      if (r === s || !((m >> s & 1) ^ (m >> r & 1))) continue;
+      const da = D[g + coin[s]], t = da / (da - D[g + coin[r]]);
+      sx += (s & 1) + (b === 1 ? t : 0); sy += (s >> 1 & 1) + (b === 2 ? t : 0); sz += (s >> 2 & 1) + (b === 4 ? t : 0); nb++;
+    }
+    V[g] = pos.length / 3;
+    const p = [O[0] + (i + sx / nb) * pas, O[1] + (j + sy / nb) * pas, O[2] + (k + sz / nb) * pas];
+    pos.push(...p);
+    let proche = 0;
+    for (let s = 1; s < 8; s++) if (Math.abs(D[g + coin[s]]) < Math.abs(D[g + coin[proche]])) proche = s;
+    const o = (g + coin[proche]) * 3;
+    let c = [C[o], C[o + 1], C[o + 2]];
+    if (motif) c = motif(c, ...p);
+    cou.push(...c);
+  }
+  const face = (a, b, c, d, inv) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (inv) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
+  for (let k = 1; k < Z - 1; k++) for (let j = 1; j < Y - 1; j++) for (let i = 1; i < X - 1; i++) {
+    const g = i + j * X + k * XY, s = D[g] < 0;
+    if (s !== D[g + 1] < 0) face(V[g - X - XY], V[g - XY], V[g], V[g - X], !s);
+    if (s !== D[g + X] < 0) face(V[g - 1 - XY], V[g - 1], V[g], V[g - XY], !s);
+    if (s !== D[g + XY] < 0) face(V[g - 1 - X], V[g - X], V[g], V[g - 1], !s);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cou, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
