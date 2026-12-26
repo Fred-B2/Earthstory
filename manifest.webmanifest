@@ -1,0 +1,15 @@
+{
+  "name": "Earthstory",
+  "short_name": "Earthstory",
+  "description": "Du Big Bang à aujourd'hui : une ligne du temps en 3D.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14060c",
+  "theme_color": "#14060c",
+  "icons": [
+    { "src": "assets/icone-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
