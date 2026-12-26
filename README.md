@@ -38,6 +38,7 @@ Dans le dépôt : **Settings → Pages → Deploy from a branch**, choisir `main
 | `js/portrait.js`, `js/portraits.js` | Le cadre doré en 3D ; l'auteur, la licence et la page d'origine de chaque portrait |
 | `js/matiere.js` | Le grain des matières : pierre, brique, tuile, bois, feuillage, eau, fumée |
 | `js/image.js`, `js/sol.js` | Les ombres de contact et la lumière du ciel ; l'herbe et le gravier des sols |
+| `js/recherche.js` | La recherche dans tous les onglets : mots, années, fautes de frappe |
 | `js/globe.js`, `js/continents-donnees.js` | Le globe des continents et ses données |
 | `js/os.js` | Les squelettes : marche des humains et des animaux, trajets et haltes |
 | `js/pelage.js` | Pelages, chevelures et fourrures : des mèches plantées sur une forme et dessinées en une fois |
