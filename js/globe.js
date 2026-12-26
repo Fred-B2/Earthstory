@@ -43,6 +43,7 @@ function plaques(D) {
   const Q = lire(D.q, Int16Array), np = D.plaques.length, rot = Array.from({ length: np }, () => new THREE.Quaternion()), q2 = new THREE.Quaternion();
   const lireQ = (e, p, s) => { const k = (e * np + p) * 4; return s.set(Q[k + 1], Q[k + 2], Q[k], Q[k + 3]).normalize(); };
   const M = new Float32Array(D.groupes.length * 10), m3 = new THREE.Matrix4();
+  const TEINTE = D.groupes.map((x) => x[2]); // un même continent garde un seul niveau, sans marches entre ses morceaux
   // Place toutes les plaques telles qu'elles étaient il y a `age` millions d'années.
   function placer(age) {
     const A = D.ages; let e = 0; while (e < A.length - 2 && A[e + 1] <= age) e++;
@@ -56,7 +57,7 @@ function plaques(D) {
     const P = geo.attributes.position.array, R = geo.attributes.normal.array;
     for (let i = 0; i < N; i++) {
       const o = g[i] * 10, x = u[i * 3], y = u[i * 3 + 1], z = u[i * 3 + 2], a1 = nor[i * 3], b1 = nor[i * 3 + 1], c1 = nor[i * 3 + 2];
-      const r = RAYON * (0.985 + (h[i] * (EPAIS + (g[i] * 0.618 % 1) * 0.006)) * M[o + 9]);
+      const r = RAYON * (0.985 + (h[i] * (EPAIS + TEINTE[g[i]] * 0.0006)) * M[o + 9]);
       for (let l = 0; l < 3; l++) { P[i * 3 + l] = r * (M[o + l * 3] * x + M[o + l * 3 + 1] * y + M[o + l * 3 + 2] * z); R[i * 3 + l] = M[o + l * 3] * a1 + M[o + l * 3 + 1] * b1 + M[o + l * 3 + 2] * c1; }
     }
     geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true;
@@ -78,7 +79,7 @@ S.globe = () => {
   const terre = groupe(), axe = mat('#6b5a40', { roughness: 0.5 }), G = groupe(terre); let P = null;
   terre.add(maille(sph(RAYON, 96, 64), mat('#2f8aa3', { roughness: 0.42 }), { ombre: false }));
   [1, -1].forEach((k) => terre.add(maille(new THREE.CylinderGeometry(0.022, 0.022, 0.3, 12), axe, { p: [0, k * (RAYON + 0.12), 0] }), maille(sph(0.045, 16, 12), axe, { p: [0, k * (RAYON + 0.28), 0] })));
-  terre.add(maille(new THREE.TorusGeometry(RAYON * 1.001, 0.006, 6, 160), mat('#bfe0e4'), { r: [Math.PI / 2, 0, 0], ombre: false })); // l'équateur
+  terre.add(maille(new THREE.TorusGeometry(RAYON * 0.9985, 0.005, 8, 240), mat('#bfe0e4'), { r: [Math.PI / 2, 0, 0], ombre: false })); // l'équateur
   // `la`, `lo` : le point tourné vers le lecteur à cette étape. `dla`, `dlo` : ce que le doigt y ajoute.
   const ici = { age: 0, la: 0, lo: 0, dla: 0, dlo: 0 }; let de = null, a = null, t0 = 0, duree = 1, vu = null, bercer = 1, temps = 0;
   const bercement = () => bercer * 7 * Math.sin(temps * 0.35);

@@ -14,13 +14,15 @@ export function developper(rendu) {
   net.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const U = { tC: { value: net.texture }, tZ: { value: net.depthTexture }, uP: { value: new THREE.Matrix4() }, uI: { value: new THREE.Matrix4() }, uPas: { value: new THREE.Vector2() } };
   const fCreux = passe(U, `uniform sampler2D tZ; uniform mat4 uP, uI; uniform vec2 uPas;
-    vec3 pos(vec2 u){ vec4 p = uI * vec4(vec3(u, texture2D(tZ, u).r) * 2. - 1., 1.); return p.xyz / p.w; }
-    void main(){ float z = texture2D(tZ, vUv).r; if (z >= .99999) { gl_FragColor = vec4(1., 1., 0., 1.); return; }
-      vec3 p = pos(vUv), a = pos(vUv + vec2(uPas.x, 0.)) - p, b = p - pos(vUv - vec2(uPas.x, 0.)), c = pos(vUv + vec2(0., uPas.y)) - p, d = p - pos(vUv - vec2(0., uPas.y));
+    // Toujours lire la profondeur au centre d'un pixel : entre deux, l'arrondi varie d'un appareil à l'autre et dessine des bandes.
+    vec3 pos(vec2 u){ u = (floor(u / uPas) + .5) * uPas; vec4 p = uI * vec4(vec3(u, texture2D(tZ, u).r) * 2. - 1., 1.); return p.xyz / p.w; }
+    void main(){ vec2 o = (floor(gl_FragCoord.xy) * 2. + .5) * uPas; float z = texture2D(tZ, o).r; if (z >= .99999) { gl_FragColor = vec4(1., 1., 0., 1.); return; }
+      vec3 p = pos(o), a = pos(o + vec2(uPas.x, 0.)) - p, b = p - pos(o - vec2(uPas.x, 0.)), c = pos(o + vec2(0., uPas.y)) - p, d = p - pos(o - vec2(0., uPas.y));
       vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d));
       float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), s = 0.;
       for (int i = 0; i < 14; i++) { float k = (float(i) + .5) / 14., t = float(i) * 2.399963 + g * 6.2831853, r = mix(.035, .42, k * k) * (.7 + .3 * g);
-        vec3 q = p + n * .012 + vec3(cos(t), sin(t), 0.) * r; vec4 e = uP * vec4(q, 1.); vec3 v = pos(e.xy / e.w * .5 + .5) - p; float l = length(v) + 1e-4;
+        vec3 q = p + n * .012 + vec3(cos(t), sin(t), 0.) * r; vec4 e = uP * vec4(q, 1.); vec2 u = e.xy / e.w * .5 + .5; if (u != clamp(u, uPas, 1. - uPas)) continue; // hors de l'image, la profondeur est inconnue
+        vec3 v = pos(u) - p; float l = length(v) + 1e-4;
         s += max(0., dot(v / l, n) - .12) * smoothstep(.62, .12, l); }
       gl_FragColor = vec4(clamp(1. - s / 14. * 2.5, 0., 1.), 1., 0., 1.); }`);
   const uL = { t: { value: null }, uPas: { value: new THREE.Vector2() }, uS: { value: 0 } };
