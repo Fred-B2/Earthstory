@@ -12,6 +12,7 @@ import {
 import { deuxFaces, detailler, greffer, GRAIN, TEMPS } from './matiere.js';
 import { choc } from './theia.js';
 import { hominine, promener, regard } from './humains.js';
+import { pelage, touffe as meches } from './pelage.js';
 import { squelette, trajet, cheminer } from './os.js';
 import { bati, feuillage, sapin } from './batir.js';
 
@@ -525,20 +526,32 @@ S.asteroide = () => {
 
 S.primate = () => {
   const G = groupe(), br = creature([cap([-2.6, -0.75, -0.1], [-0.6, -0.45, 0], 0.24, 0.2, '#6b4e36', { k: 0.1 }), cap([-0.6, -0.45, 0], [1.2, -0.5, 0.1], 0.2, 0.15, '#6b4e36', { k: 0.1 }), cap([1.2, -0.5, 0.1], [2.7, -0.1, -0.1], 0.15, 0.06, '#6b4e36', { k: 0.1 }), cap([-0.9, -0.5, 0], [-1.6, 0.9, -0.6], 0.13, 0.05, '#6b4e36', { k: 0.1 }), cap([1.1, -0.5, 0.05], [1.7, -1.3, 0.4], 0.09, 0.03, '#6b4e36', { k: 0.1 })], { n: 150, rug: 1, motif: (c, x, y, z) => c.map((v) => v * (1 + 0.45 * bruit(x * 3, y * 22, z * 22))) });
-  const A = '#a8713c', B = '#f0d9ae', D = '#5c3a22';
-  const F = [ell([-0.15, 0.13, 0], [0.42, 0.29, 0.24], A, { rot: 0.42 }), ell([-0.02, 0.05, 0], [0.34, 0.22, 0.2], B, { rot: 0.42, k: 0.05 }), ell([0.38, 0.56, 0], [0.24, 0.22, 0.235], A, { k: 0.08 }), ell([0.52, 0.5, 0], [0.14, 0.13, 0.15], B, { k: 0.05 }), cap([0.58, 0.46, 0], [0.71, 0.43, 0], 0.07, 0.035, B, { k: 0.04 }), ell([0.745, 0.445, 0], [0.025, 0.022, 0.028], '#3a1c16', { k: 0.01 }), ell([0.545, 0.6, 0.115], [0.1, 0.115, 0.1], D, { m: 1, k: 0.012 }),
-    ell([0.24, 0.76, 0.18], [0.045, 0.12, 0.09], '#c98f6a', { m: 1, k: 0.03 }),
-    cap([0.2, 0.2, 0.17], [0.42, -0.02, 0.27], 0.085, 0.055, A, { m: 1, k: 0.05 }), cap([0.42, -0.02, 0.27], [0.5, -0.3, 0.17], 0.052, 0.035, A, { m: 1, k: 0.02 }), cap([-0.38, 0.03, 0.17], [-0.02, -0.0, 0.33], 0.15, 0.08, A, { m: 1, k: 0.06 }), cap([-0.02, -0.0, 0.33], [-0.3, -0.24, 0.27], 0.07, 0.042, A, { m: 1, k: 0.02 }), cap([-0.3, -0.24, 0.27], [-0.02, -0.33, 0.2], 0.042, 0.032, D, { m: 1, k: 0.02 })];
-  for (let i = 0; i < 4; i++) F.push(cap([0.5, -0.3, 0.17], [0.44 + i * 0.05, -0.45, 0.2 - 0.02 * i], 0.024, 0.016, D, { m: 1, k: 0.012 }), cap([-0.02, -0.33, 0.2], [0.03 + i * 0.035, -0.42, 0.24 - 0.02 * i], 0.022, 0.015, D, { m: 1, k: 0.012 }));
-  const q = [[-0.5, 0.0], [-0.85, -0.12], [-1.15, -0.5], [-1.2, -0.95], [-1.0, -1.35], [-0.68, -1.45], [-0.52, -1.25]]; q.slice(1).forEach((p, i) => F.push(cap([...q[i], 0.05 + i * 0.09], [...p, 0.14 + i * 0.09], i < 4 ? 0.05 : 0.062, i < 3 ? 0.05 : 0.066, i > 3 ? D : A, { k: 0.03 })));
-  const an = groupe(creature(F, { n: 200, rug: 0.95, motif: (c, x, y, z) => c.map((v) => v * (1 + 0.32 * bruit(x * 34, y * 22, z * 34))) })), ir = new THREE.MeshPhysicalMaterial({ color: '#e08a1c', roughness: 0.08, clearcoat: 1 }), pu = new THREE.MeshPhysicalMaterial({ color: '#080504', roughness: 0.05, clearcoat: 1 });
-  [1, -1].forEach((s) => an.add(maille(sph(0.082), ir, { p: [0.588, 0.605, s * 0.126] }), maille(sph(0.05), pu, { p: [0.632, 0.61, s * 0.138] }), maille(sph(0.011, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff' }), { p: [0.675, 0.635, s * 0.145], ombre: false })));
-  const corps = an.children[0], yeux = an.children.slice(1); an.remove(corps); const lid = mat(D, { roughness: 0.9 }), paup = [1, -1].map((s) => maille(sph(0.089), lid, { p: [0.588, 0.605, s * 0.126] }));
+  const A = '#a8683a', B = '#ecd3a6', D = '#4a2f1f', OX = [0.5, 0.575, 0.094], RO = 0.079;
+  const F = [ell([-0.17, 0.13, 0], [0.38, 0.25, 0.22], A, { rot: 0.42 }), ell([0.1, 0.2, 0], [0.2, 0.2, 0.18], A, { k: 0.08 }), ell([-0.02, 0.03, 0], [0.32, 0.18, 0.17], B, { rot: 0.42, k: 0.05 }), cap([0.14, 0.27, 0], [0.35, 0.49, 0], 0.16, 0.145, A, { k: 0.08 }), cap([0.24, 0.24, 0], [0.4, 0.42, 0], 0.09, 0.09, B, { k: 0.05 }),
+    ell([0.375, 0.575, 0], [0.205, 0.182, 0.2], A, { k: 0.05 }), ell([0.47, 0.49, 0], [0.13, 0.095, 0.125], B, { k: 0.05 }), cap([0.53, 0.5, 0], [0.645, 0.468, 0], 0.066, 0.036, B, { k: 0.04 }), ell([0.678, 0.478, 0], [0.021, 0.019, 0.025], '#2a1512', { k: 0.01 }), cap([0.655, 0.443, 0.0], [0.56, 0.428, 0.055], 0.005, 0.004, '#3a1c16', { creux: 1, m: 1, k: 0.006 }),
+    ell([OX[0] - 0.006, OX[1], OX[2] + 0.004], [RO - 0.004, RO + 0.014, RO + 0.01], D, { m: 1, k: 0.035 }), cap([0.565, 0.6, 0], [0.6, 0.51, 0], 0.024, 0.03, B, { k: 0.02 }),
+    ell([0.285, 0.72, 0.165], [0.034, 0.088, 0.07], '#b57c58', { m: 1, k: 0.025, rot: 0.25 }), ell([0.316, 0.728, 0.17], [0.022, 0.064, 0.048], '#d9a283', { creux: 1, m: 1, k: 0.012, rot: 0.25 }),
+    cap([0.16, 0.22, 0.13], [0.42, -0.02, 0.25], 0.088, 0.045, A, { m: 1, k: 0.05 }), cap([0.42, -0.02, 0.25], [0.5, -0.3, 0.17], 0.045, 0.028, A, { m: 1, k: 0.02 }), cap([-0.38, 0.03, 0.15], [-0.02, -0.0, 0.3], 0.145, 0.068, A, { m: 1, k: 0.06 }), cap([-0.02, -0.0, 0.3], [-0.3, -0.24, 0.26], 0.06, 0.034, A, { m: 1, k: 0.02 }), cap([-0.3, -0.24, 0.26], [-0.02, -0.33, 0.2], 0.036, 0.026, D, { m: 1, k: 0.02 })];
+  // Des doigts longs et fins, terminés par de petits coussinets, pour serrer la branche.
+  const doigt = (a, b, r) => { const m = [(a[0] + b[0]) / 2 + 0.008, (a[1] + b[1]) / 2 + 0.016, (a[2] + b[2]) / 2]; F.push(cap(a, m, r, r * 0.8, D, { m: 1, k: 0.01 }), cap(m, b, r * 0.8, r * 0.72, D, { m: 1, k: 0.004 }), ell(b, [r * 1.02, r * 0.9, r * 1.02], D, { m: 1, k: 0.004 })); };
+  for (let i = 0; i < 4; i++) { doigt([0.5 + i * 0.006, -0.32, 0.17 + 0.012 * (1.5 - i)], [0.455 + i * 0.058, -0.462 + 0.01 * Math.abs(i - 1.5), 0.225 - 0.035 * i], 0.0165); doigt([-0.01, -0.335, 0.2 + 0.012 * (1.5 - i)], [0.05 + i * 0.045, -0.43, 0.265 - 0.04 * i], 0.0165); }
+  const q = [[-0.44, 0.05], [-0.82, 0.02], [-1.16, -0.24], [-1.32, -0.68], [-1.22, -1.12], [-0.92, -1.36], [-0.66, -1.22]], qz = (i) => 0.05 + i * 0.09; q.slice(1).forEach((p, i) => F.push(cap([...q[i], qz(i)], [...p, qz(i + 1)], [0.06, 0.042, 0.038, 0.042, 0.05, 0.05][i], [0.042, 0.038, 0.042, 0.05, 0.05, 0.03][i], i > 3 ? D : A, { k: 0.05 })));
+  const an = groupe(creature(F, { n: 170, rug: 0.95, motif: (c, x, y, z) => c.map((v) => v * (1 + 0.2 * bruit(x * 14, y * 14, z * 14) + 0.12 * bruit(x * 44, y * 44, z * 44))) }));
+  // Grands yeux d'animal nocturne : pupille ronde, iris ambré plus sombre au bord.
+  const og = new THREE.SphereGeometry(RO, 32, 32).rotateZ(-Math.PI / 2), op = og.attributes.position, oc = [], c1 = new THREE.Color(); for (let i = 0; i < op.count; i++) { const a = Math.acos(Math.min(1, op.getX(i) / RO)), r = Math.atan2(op.getZ(i), op.getY(i)); c1.set(a < 0.5 ? '#050303' : '#d98a26'); if (a >= 0.5) c1.multiplyScalar((0.8 + 0.3 * Math.sin(r * 19) * Math.sin(r * 7 + 1)) * (1 - 0.8 * lisse(0.85, 1.25, a))); oc.push(c1.r, c1.g, c1.b); } og.setAttribute('color', new THREE.Float32BufferAttribute(oc, 3));
+  const om = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04 });
+  [1, -1].forEach((s) => an.add(maille(og, om, { p: [OX[0] + 0.012, OX[1], OX[2] * s + 0.016 * s], r: [0, -s * 0.72, 0], ombre: false })));
+  const corps = an.children[0], yeux = an.children.slice(1); an.remove(corps); const lid = mat(D, { roughness: 0.9 }), paup = [1, -1].map((s) => maille(sph(RO + 0.006), lid, { p: [OX[0] + 0.013, OX[1], OX[2] * s + 0.016 * s] }));
   const R = squelette(corps, [{ nom: 'corps', p: [-0.2, 0.1, 0], b: [0.1, 0.2, 0], r: 0.24 }, { nom: 'tete', de: 'corps', p: [0.24, 0.36, 0], b: [0.42, 0.56, 0], r: 0.22 },
-    ...q.slice(1, -1).map((p, i, T) => ({ nom: `queue${i}`, de: i ? `queue${i - 1}` : 'corps', p: [...(i ? T[i - 1] : q[0]), 0.05 + i * 0.09], b: [...p, 0.14 + i * 0.09], r: 0.05 })),
+    ...q.slice(1).map((p, i) => ({ nom: `queue${i}`, de: i ? `queue${i - 1}` : 'corps', p: [...q[i], qz(i)], b: [...p, qz(i + 1)], r: 0.045 })),
     ...[1, -1].flatMap((g) => [[['bras', 0.2, 0.2, 0.17, 0.07], ['avant', 0.42, -0.02, 0.27, 0.045], ['main', 0.5, -0.3, 0.17, 0.02], [, 0.52, -0.44, 0.17]], [['cuisse', -0.34, 0.03, 0.17, 0.11], ['tibia', -0.02, 0, 0.33, 0.055], ['canon', -0.3, -0.24, 0.27, 0.035], ['pied', -0.02, -0.33, 0.2, 0.025], [, 0.08, -0.42, 0.21]]].flatMap((T) => T.slice(0, -1).map((o, i) => ({ nom: o[0] + g, de: i ? T[i - 1][0] + g : 'corps', p: [o[1], o[2], o[3] * g], b: [T[i + 1][1], T[i + 1][2], T[i + 1][3] * g], r: o[4], cote: g }))))],
   { doux: 0.07, foulee: 0.42, appui: 0.62, leve: 0.09, balance: 0.012, tombe: 0.01, pattes: [1, -1].flatMap((g) => [{ os: [`bras${g}`, `avant${g}`, `main${g}`], pts: [[0.2, 0.2], [0.42, -0.02], [0.5, -0.3], [0.52, -0.44]], ph: g > 0 ? 0.25 : 0.75, deroule: 0.4 }, { os: ['cuisse', 'tibia', 'canon', 'pied'].map((n) => n + g), pts: [[-0.34, 0.03], [-0.02, 0], [-0.3, -0.24], [-0.02, -0.33], [0.08, -0.42]], ph: g > 0 ? 0 : 0.5, plie: -0.2, deroule: 0.4 }]) });
-  an.add(R.corps); [...yeux, ...paup].forEach((x) => R.lier('tete', x));
+  // Pelage : court sur la tête et les pattes, plus long sur le dos et la queue.
+  const loin = (x, y, z) => Math.hypot(x - OX[0], y - OX[1], Math.abs(z) - OX[2]);
+  const poils = pelage(R.corps, { n: 26000, large: 0.0075, leve: 0.42, fou: 0.32, racine: 0.62, pointe: 1.4, courbe: 0.6,
+    long: (x, y, z) => { if (y < -0.27 && x > -0.4 || x > 0.655) return 0; if (y > 0.36 && x > 0.2) { const o = loin(x, y, z); return o < RO + 0.009 && x > OX[0] - 0.03 ? 0 : o < RO + 0.05 ? 0.018 : (y > 0.7 && Math.abs(z) > 0.12 ? 0.018 : 0.02 + 0.035 * lisse(0.6, 0.3, x)) * meches(x, y, z, 9); } return (x < -0.5 ? 0.085 : Math.abs(z) > 0.2 || y < -0.1 ? 0.045 : 0.07) * meches(x, y, z, 9); },
+    sens: (x, y, z) => { if (x < -0.44) { let b = 0, m = 9; q.slice(1).forEach((p, i) => { const d = Math.hypot(x - (p[0] + q[i][0]) / 2, y - (p[1] + q[i][1]) / 2); if (d < m) { m = d; b = i; } }); return [q[b + 1][0] - q[b][0], q[b + 1][1] - q[b][1], 0.09]; } if (y > 0.36 && x > 0.2) return [-1, 0.25 * lisse(0.45, 0.65, y), 0.5 * Math.sign(z)]; return Math.abs(z) > 0.2 || y < -0.1 ? [-0.3, -1, 0] : [-1, -0.45, 0]; } });
+  an.add(R.corps, poils); [...yeux, ...paup].forEach((x) => R.lier('tete', x));
   an.position.set(-0.1, 0.17, 0.02); an.scale.setScalar(1.3); an.rotation.y = -0.25;
   // Il avance sur la branche, tend la main vers les fruits, puis revient.
   const vivre = (t) => {
@@ -546,7 +559,7 @@ S.primate = () => {
     an.position.set(-0.45 + d * 0.97, 0.17 + 0.012 * Math.sin(t * 1.9) - 0.02 * d, 0.02 + d * 0.24); R.pattes(d / 0.55, w, R.hauteur(d / 0.55, w));
     R.tourner('corps', 0.04 * c * w, 0.05 * c * w, 0.1 * a + 0.012 * Math.sin(t * 1.9)); R.tourner('tete', 0.12 * z[0], z[0] * 1.1 - 0.15 * a, z[1] - 0.1 * a);
     if (a > 0) { const f = 0.12 * Math.sin(t * 5) * a; R.os.bras1.rotation.z += a * 0.75; R.os.avant1.rotation.z += a * 0.35 + f; R.os.main1.rotation.z += a * 0.3 - f; }
-    for (let i = 0; i < 5; i++) R.tourner(`queue${i}`, 0.1 * Math.sin(t * 1.1 - i * 0.6), 0, 0.09 * Math.sin(t * 0.9 - i * 0.7) + 0.05 * w * c);
+    for (let i = 0; i < 6; i++) R.tourner(`queue${i}`, 0.1 * Math.sin(t * 1.1 - i * 0.6), 0, 0.09 * Math.sin(t * 0.9 - i * 0.7) + 0.05 * w * c);
     const cl = t % 3.7, f = cl < 0.14 || (cl > 0.3 && cl < 0.42 && t % 2 > 1); paup.forEach((x) => { x.visible = f; });
   };
   const vert = mat('#fff', { side: THREE.DoubleSide, roughness: 0.55 }), vent = onduler(vert, { axe: 'x', selon: 'y', amp: 0.05, freq: 1.4, vit: 1.3, depuis: 0 });
@@ -564,7 +577,7 @@ const vivant = (o, n = 0, k = 1) => (t) => o.animer(t, { regard: regard(t, n, k)
 
 S.toumai = () => {
   const s = socle({ dessus: '#93a055', dessus2: '#b09a5c', flanc: '#7a5a3c', relief: 0.12 }), G = groupe(s);
-  const h = poser(hominine({ h: 2.35, jambe: 0.4, bras: 0.5, penche: 0.32, crane: 0.82, front: 1.5, museau: 1.1, peau: '#4a3026', poil: '#2c1d15', velu: 1, cheveux: 0.3, large: 1.12 }), s, 0.35, 0.55, -0.55); G.add(h);
+  const h = poser(hominine({ h: 2.35, jambe: 0.4, bras: 0.5, penche: 0.32, crane: 0.82, front: 1.5, museau: 1.1, peau: '#5a3b2e', poil: '#46301f', velu: 1, cheveux: 0.3, large: 1.12 }), s, 0.35, 0.55, -0.55); G.add(h);
   const a = arbreRond(3.0); a.position.set(-1.25, s.h(-1.25, -0.5), -0.55); const b = arbreRond(2.2, ['#6b9440', '#86a84e']); b.position.set(1.55, s.h(1.55, -1.1), -1.1); G.add(a, b);
   const e = herbe(s, 420, ['#a8b45a', '#c4bd6c', '#87a04a'], [0.4, 2.4], 0.3), w = eau(-1.12, 0.62, '#5f9ab0', 0.85); w.position.set(1.5, s.h(1.5, 1.2) + 0.07, 1.15); w.scale.set(1, 1, 0.7); G.add(e, w, pierres(s, 12, '#a08a68', [1.2, 2.3], [0.05, 0.16]));
   return { g: G, R: 2.35, cy: 0.1, tangage: 0.14, jour: SAV, maj: tout(e, promener(h, s, [[0.95, 0.25], [0.3, 1.25], [-0.95, 1.3], [-1.75, 0.5], [-0.45, 0.05]], { haltes: [[0.06, 3.2], [0.55, 2.6]], halte: (p, k, t) => (p.i ? { plie: 0.35 * k, gestes: { 1: [0.5, 0.75 + 0.12 * Math.sin(t * 3), 0, k] }, regard: [0.2 * k, -0.35 * k] } : {}) })) };
@@ -587,29 +600,29 @@ const h3b = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) 
 
 S.habilis = () => {
   const s = socle({ dessus: '#c2935a', dessus2: '#ad7c48', flanc: '#80502f', relief: 0.1 }), G = groupe(s);
-  const h = hominine({ h: 3.15, bras: 0.42, penche: 0.42, crane: 0.95, front: 0.95, museau: 0.65, peau: '#6b4430', poil: '#33221a', velu: 0.35, cheveux: 0.6, pose: 'accroupi', large: 1.05 }); poser(h, s, -0.35, 0.2, -0.45); G.add(h);
-  const st = mat('#9aa0a2', { roughness: 0.6, flatShading: true }), m = h.mains; h.prendre(1, maille(caillou(0.036, 1, 0.5), st, { p: [m[1][0] + 0.03, m[1][1] - 0.02, m[1][2] - 0.01] })); h.prendre(-1, maille(caillou(0.042, 1, 0.5), mat('#6f5a50', { roughness: 0.6, flatShading: true }), { p: [m[-1][0] + 0.03, m[-1][1] - 0.035, m[-1][2] + 0.015] }));
+  const h = hominine({ h: 3.15, bras: 0.42, penche: 0.42, crane: 0.95, front: 0.95, museau: 0.65, peau: '#6b4430', poil: '#33221a', velu: 0.35, cheveux: 0.6, pose: 'accroupi', main: 'pierre', large: 1.05 }); poser(h, s, -0.35, 0.2, -0.45); G.add(h);
+  const st = mat('#9aa0a2', { roughness: 0.6, flatShading: true }), m = h.mains; h.prendre(1, maille(caillou(0.036, 1, 0.5), st, { p: [m[1][0] + 0.006, m[1][1] - 0.006, m[1][2] - 0.006] })); h.prendre(-1, maille(caillou(0.042, 1, 0.5), mat('#6f5a50', { roughness: 0.6, flatShading: true }), { p: [m[-1][0] + 0.008, m[-1][1] - 0.008, m[-1][2] + 0.008] }));
   const ec = semis(caillou(1, 0, 0.6), st, 34, (o) => { const a = alea(0, TAU), r = 0.1 + 0.75 * alea(), x = 0.8 + Math.cos(a) * r, z = 0.75 + Math.sin(a) * r; o.position.set(x, s.h(x, z) + 0.02, z); o.scale.set(alea(0.04, 0.12), 0.025, alea(0.04, 0.09)); o.rotation.y = alea(0, 6); }); G.add(ec);
-  const vol = semis(caillou(1, 0, 0.6), st, 7, () => {}); h.updateMatrixWorld(true); const choc = h.localToWorld(new THREE.Vector3(m[1][0] + 0.04, m[1][1] - 0.04, 0)); G.add(vol);
+  const vol = semis(caillou(1, 0, 0.6), st, 7, () => {}); h.updateMatrixWorld(true); const choc = h.localToWorld(new THREE.Vector3(m[-1][0] + 0.02, m[-1][1] + 0.03, 0)); G.add(vol);
   const os = groupe(); [[1.35, 0.15, 0.4], [1.2, 1.35, 1.6], [0.35, 1.55, 2.6]].forEach(([x, z, r]) => { const b = creature([cap([-0.3, 0, 0], [0.3, 0, 0], 0.045, 0.045, '#eadfc6'), ell([-0.33, 0, 0.045], [0.07, 0.06, 0.06], '#eadfc6', { m: 1 }), ell([0.33, 0, 0.045], [0.07, 0.06, 0.06], '#eadfc6', { m: 1 })], { n: 50 }); b.position.set(x, s.h(x, z) + 0.05, z); b.rotation.y = r; os.add(b); }); G.add(os);
   const a = acacia(2.8); a.position.set(-1.35, s.h(-1.35, -1.1), -1.1); const e = herbe(s, 260, ['#d0ad5c', '#b89a50', '#a5a050'], [1.5, 2.4], 0.34); G.add(a, e, pierres(s, 16, ['#94785c', '#ab8c6a'], [1.3, 2.3], [0.07, 0.22]));
-  return { g: G, R: 2.4, cy: -0.1, tangage: 0.22, jour: SAV, maj: (t) => { e.userData.maj(t); const k = t % 7.5, q = k < 5 ? (k / 1.25) % 1 : 0, f = k < 5 ? lisse(0.05, 0.55, q) * (1 - lisse(0.6, 0.68, q)) : 0, pause = lisse(5, 5.6, k) * (1 - lisse(6.9, 7.5, k)), z = regard(t, 1); h.animer(t, { regard: [z[0] * pause, 0.12 * pause + z[1] * pause - 0.38 * (1 - pause)], gestes: { 1: [0.95 + 0.35 * f, 0.62 + 1.25 * f, 0.02 + 0.12 * f] }, plie: 0.04 * (1 - f) });
+  return { g: G, R: 2.4, cy: -0.1, tangage: 0.22, jour: SAV, maj: (t) => { e.userData.maj(t); const k = t % 7.5, q = k < 5 ? (k / 1.25) % 1 : 0, f = k < 5 ? lisse(0.05, 0.55, q) * (1 - lisse(0.6, 0.68, q)) : 0, pause = lisse(5, 5.6, k) * (1 - lisse(6.9, 7.5, k)), z = regard(t, 1); h.animer(t, { regard: [z[0] * pause, 0.12 * pause + z[1] * pause - 0.38 * (1 - pause)], gestes: { 1: [0.62 + 0.3 * f, 1.3 + 0.75 * f, 0.12 + 0.12 * f, 1, -0.42 + 0.2 * f], '-1': [0.5, 1.12, 0.12, 1, -0.42] }, plie: 0.04 * (1 - f) });
     vol.placer((o, i) => { const n = Math.floor(t / 7.5) * 4 + Math.floor(k / 1.25), g = Math.max(0, (k < 5 ? q - 0.66 : -1) * 1.25), a = i * 2.4 + n; o.position.copy(choc).add(new THREE.Vector3(Math.cos(a) * g * 0.9, 1.3 * g - 3.4 * g * g, Math.sin(a) * g * 0.9)); o.scale.setScalar(g > 0 && o.position.y > s.h(choc.x, choc.z) ? 0.022 + 0.012 * (i % 3) : 0.0001); o.rotation.set(g * 14 + i, g * 11, 0); }); } };
 };
 
 S.erectus = () => {
   const s = socle({ dessus: '#c4ab5e', dessus2: '#a89a52', flanc: '#80603a', relief: 0.12 }), G = groupe(s);
-  const h = poser(hominine({ h: 2.85, jambe: 0.49, bras: 0.39, penche: 0.06, crane: 1, front: 1.0, museau: 0.42, peau: '#6e432d', poil: '#22160f', cheveux: 0.7, main: 'biface', habit: null, velu: 0 }), s, 0.55, 0.45, -0.5); G.add(h);
+  const h = poser(hominine({ h: 2.85, jambe: 0.49, bras: 0.39, penche: 0.06, crane: 1, front: 1.0, museau: 0.42, peau: '#6e432d', poil: '#22160f', cheveux: 0.7, main: 'biface', pagne: '#8a6844' }), s, 0.55, 0.45, -0.5); G.add(h);
   const b = biface('#8d8a80'); b.scale.setScalar(0.075); b.position.set(h.mains[1][0] + 0.03, h.mains[1][1] + 0.01, h.mains[1][2]); b.rotation.z = -0.5; h.prendre(1, b);
-  const h2 = poser(hominine({ h: 2.6, jambe: 0.48, bras: 0.39, penche: 0.07, crane: 0.98, front: 0.8, museau: 0.4, peau: '#7a4c33', poil: '#22160f', cheveux: 1 }), s, -0.75, -0.25, -0.5); G.add(h2);
+  const h2 = poser(hominine({ h: 2.6, jambe: 0.48, bras: 0.39, penche: 0.07, crane: 0.98, front: 0.8, museau: 0.4, peau: '#7a4c33', poil: '#22160f', cheveux: 1, pagne: '#5f4632' }), s, -0.75, -0.25, -0.5); G.add(h2);
   const e = herbe(s, 620, ['#d8c06a', '#c4aa52', '#a8a550'], [0.9, 2.45], 0.34), a = acacia(2.5); a.position.set(1.65, s.h(1.65, -1.2), -1.2); const a2 = acacia(1.5); a2.position.set(-1.8, s.h(-1.8, 0.7), 0.5); G.add(e, a, a2, pierres(s, 10, '#a08a64', [1.2, 2.3], [0.06, 0.18]));
   return { g: G, R: 2.5, cy: 0.08, tangage: 0.13, jour: SAV, maj: tout(e, ...[h, h2].map((x, i) => promener(x, s, [[1.15, 0.35], [0.35, 1.45], [-1.0, 1.35], [-1.15, 0.1], [-0.35, -0.75], [0.8, -0.6]], { haltes: [[0.1, 2.5], [0.6, 2]], v: 0.42, derriere: i * 1.7, n: i * 5 }))) };
 };
 
 S.feu = () => {
   const s = socle({ dessus: '#5a5a48', dessus2: '#4a4a3c', flanc: '#2c2c30', relief: 0.1 }), G = groupe(s);
-  const P = { jambe: 0.45, bras: 0.38, crane: 1.1, front: 0.95, museau: 0.32, peau: '#c08a68', poil: '#6b3a20', cheveux: 1.1, barbe: true, pose: 'accroupi', large: 1.22, habit: '#5c4432', penche: 0.38 };
-  const a = poser(hominine({ ...P, h: 3.0 }), s, -1.15, 0.25, -0.1), b = poser(hominine({ ...P, h: 2.8, barbe: false, poil: '#4a2a1c', cheveux: 1.5, large: 1.12, peau: '#b67f5e' }), s, 1.2, 0.1, Math.PI + 0.15); G.add(a, b);
+  const P = { jambe: 0.45, bras: 0.38, crane: 1.1, front: 0.95, museau: 0.32, peau: '#c08a68', poil: '#6b3a20', cheveux: 1.1, barbe: true, pose: 'accroupi', large: 1.22, habit: '#5c4432', fourrure: true, penche: 0.38 };
+  const a = poser(hominine({ ...P, h: 3.0 }), s, -1.32, 0.25, -0.1), b = poser(hominine({ ...P, h: 2.8, barbe: false, poil: '#4a2a1c', cheveux: 1.5, large: 1.12, peau: '#b67f5e' }), s, 1.36, 0.1, Math.PI + 0.15); G.add(a, b);
   const bo = mat('#4a3020', { roughness: 1 }), fx = 0.03, fz = 0.45, fy = s.h(fx, fz); for (let i = 0; i < 7; i++) { const r = i / 7 * TAU; G.add(maille(new THREE.CylinderGeometry(0.045, 0.055, 0.75, 9), bo, { p: [fx + Math.cos(r) * 0.17, fy + 0.15, fz + Math.sin(r) * 0.17], r: [Math.sin(r) * -0.95, 0, Math.cos(r) * 0.95] })); }
   for (let i = 0; i < 11; i++) { const r = i / 11 * TAU; G.add(maille(caillou(0.12, 2), mat('#7a766c', { roughness: 1 }), { p: [fx + Math.cos(r) * 0.52, fy + 0.03, fz + Math.sin(r) * 0.52], s: [1, 0.75, 1] })); }
   const C = [new THREE.Color('#fff0a0'), new THREE.Color('#ffa030'), new THREE.Color('#e03c10')], c = new THREE.Color();

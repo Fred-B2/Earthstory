@@ -7,7 +7,7 @@ Quatre lignes du temps en 3D, en français, qui s'ouvrent dans le navigateur (t�
 | Univers | 34 étapes : l'Univers, la Terre et la Lune, la vie, les cinq extinctions de masse, l'évolution humaine |
 | Continents | 12 étapes sur un globe à tourner dans tous les sens, où les plaques glissent d'une époque à l'autre, depuis 900 millions d'années |
 | Belgique | 16 étapes, des Néandertaliens de Spy à l'État fédéral |
-| France | 17 étapes, de la grotte Chauvet à la réouverture de Notre-Dame |
+| France | 18 étapes, de la grotte Chauvet à la réouverture de Notre-Dame |
 
 Chaque étape se tourne au doigt ou à la souris et cite une source.
 
@@ -36,6 +36,8 @@ Dans le dépôt : **Settings → Pages → Deploy from a branch**, choisir `main
 | `js/image.js`, `js/sol.js` | Les ombres de contact et la lumière du ciel ; l'herbe et le gravier des sols |
 | `js/globe.js`, `js/continents-donnees.js` | Le globe des continents et ses données |
 | `js/os.js` | Les squelettes : marche des humains et des animaux, trajets et haltes |
+| `js/pelage.js` | Pelages, chevelures et fourrures : des mèches plantées sur une forme et dessinées en une fois |
+| `js/partage-carte.js` | Carte du partage de Verdun en 843, frontières simplifiées |
 | `js/batir.js` | Les bâtiments, les figurines articulées, les drapeaux et les chevaux |
 | `js/theia.js` | La naissance de la Lune : Théia, le choc, les débris |
 | `js/humains.js` | La silhouette humaine, ses proportions et ses gestes |

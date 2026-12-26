@@ -154,6 +154,8 @@ function ecrire(i) {
   $('date').textContent = fine(e.date); $('titre').textContent = fine(e.titre); $('texte').textContent = fine(e.texte); $('note').textContent = fine(e.note || '');
   $('perte').hidden = !e.crise;
   if (e.crise) { const b = document.createElement('i'); b.style.setProperty('--p', `${e.perte}%`); $('perte').replaceChildren(b, fine(`${e.pertePrefixe || 'Environ'} ${e.perte} % des espèces perdues`)); }
+  $('naissance').hidden = !e.naissance;
+  if (e.naissance) { const [n, ...c] = e.naissance, b = document.createElement('i'); b.style.background = `linear-gradient(90deg, ${c[0]} 33.3%, ${c[1]} 33.3% 66.6%, ${c[2]} 66.6%)`; $('naissance').replaceChildren(b, n); }
   const a = $('source').firstElementChild; a.href = e.source[1]; a.textContent = fine(`Source : ${e.source[0]}`);
   $('scene').setAttribute('aria-label', `Scène 3D : ${e.titre}`);
   $('recit').scrollTop = 0;
@@ -210,7 +212,7 @@ function dresser() {
   const dernier = ETAPES.length - 1;
   $('curseur').max = dernier;
   // Le centre du curseur va de 11 px à (largeur - 11 px) : les crans suivent la même règle.
-  $('crans').replaceChildren(...ETAPES.map((e, i) => { const x = document.createElement('i'); if (e.crise) x.className = 'crise'; else if (debuts.includes(i)) x.className = 'debut'; x.style.left = `calc(11px + (100% - 22px) * ${i / dernier})`; return x; }));
+  $('crans').replaceChildren(...ETAPES.map((e, i) => { const x = document.createElement('i'); if (e.crise) x.className = 'crise'; else if (e.naissance) x.className = 'naissance'; else if (debuts.includes(i)) x.className = 'debut'; x.style.left = `calc(11px + (100% - 22px) * ${i / dernier})`; return x; }));
   $('chapitres').replaceChildren(...CHAPITRES.map((c, k) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c.id; b.textContent = c.nom; b.onclick = () => { jouer(false); aller(debuts[k]); }; return b; }));
   $('reel').replaceChildren(aiguille, ...ETAPES.map((e) => { const x = document.createElement('b'); x.style.left = `${(1 - e.t / DEBUT) * 100}%`; return x; }));
   $('liste-corps').replaceChildren(); $('liste-titre').textContent = onglet.liste;
@@ -218,7 +220,7 @@ function dresser() {
     const h = document.createElement('h3'); h.textContent = c.nom; $('liste-corps').append(h);
     ETAPES.slice(debuts[k], debuts[k + 1]).forEach((e, j) => {
       const b = document.createElement('button'), t = document.createElement('span'), d = document.createElement('span');
-      b.type = 'button'; b.dataset.i = debuts[k] + j; t.textContent = fine(e.titre); d.textContent = fine(e.date); if (e.crise) b.className = 'crise';
+      b.type = 'button'; b.dataset.i = debuts[k] + j; t.textContent = fine(e.titre); d.textContent = fine(e.date); if (e.crise) b.className = 'crise'; if (e.naissance) b.className = 'naissance';
       b.append(t, d); b.onclick = () => { $('liste').close(); jouer(false); aller(debuts[k] + j); }; $('liste-corps').append(b);
     });
   });

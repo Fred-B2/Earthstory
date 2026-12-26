@@ -25,7 +25,7 @@ export default {
     {
       id: 'ambiorix', chapitre: 'be-origines', t: AN + 53, date: '54 av. J.-C.', titre: 'Ambiorix contre César',
       texte: "Jules César conquiert la Gaule Belgique à partir de 57 av. J.-C. Trois ans plus tard, Ambiorix, chef des Éburons, piège et détruit une légion dans la région de Tongres. La vengeance de Rome est terrible.",
-      note: "Après l'indépendance, la Belgique a fait d'Ambiorix un héros national.",
+      note: "Le nom « Belgique » vient de ces peuples, les Belges. Le pays, lui, ne naîtra qu'en 1830 et fera d'Ambiorix un héros national.",
       source: ['Focus on Belgium, Ambiorix', 'https://focusonbelgium.be/en/node/3480'],
       ciel: ['#9cc4a8', '#f0f0cc'], encre: '#1c3322', scene: 'belges',
     },
@@ -72,9 +72,9 @@ export default {
       ciel: ['#8fa9b8', '#e9e2c6'], encre: '#22303a', scene: 'waterloo',
     },
     {
-      id: 'independance', chapitre: 'be-royaume', t: AN - 1830, date: '4 octobre 1830', titre: 'La Belgique indépendante',
-      texte: "La révolte éclate à Bruxelles à la fin août. En septembre, les insurgés repoussent l'armée hollandaise au milieu des barricades. L'indépendance est proclamée le 4 octobre.",
-      note: "Léopold Ier prête serment le 21 juillet 1831. C'est devenu le jour de la fête nationale.",
+      id: 'independance', chapitre: 'be-royaume', t: AN - 1830, date: '4 octobre 1830', titre: 'La Belgique devient un pays', naissance: ['Naissance de la Belgique', '#16130f', '#f5c829', '#d8202e'],
+      texte: "Jusque-là, ces terres ont eu des maîtres espagnols, autrichiens, français puis hollandais. Bruxelles se révolte fin août et repousse l'armée hollandaise en septembre. Le 4 octobre, l'indépendance est proclamée : la Belgique existe.",
+      note: "Les grandes puissances la reconnaissent à Londres en janvier 1831, les Pays-Bas en 1839. Le serment de Léopold Ier, le 21 juillet 1831, a donné la date de la fête nationale.",
       source: ['Larousse, histoire de la Belgique', 'https://www.larousse.fr/encyclopedie/divers/wd/185934'],
       ciel: ['#e8b45c', '#fbe9c2'], encre: '#3a2408', scene: 'barricade',
     },

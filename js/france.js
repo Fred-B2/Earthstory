@@ -1,10 +1,11 @@
 // Scènes de l'histoire de la France.
 import S, { sph, disque, tout, eau, herbe, pierres, arbreRond, fumee, poser, vivant } from './scenes.js';
-import { THREE, TAU, lisse, alea, bruit, mat, maille, onduler, rider, creature, socle, semis, caillou, bouffees, points, etoiles, halo, groupe, tube, sculpter, cap, ell } from './kit.js';
+import { THREE, TAU, lisse, alea, bruit, mat, maille, onduler, rider, creature, socle, semis, caillou, bouffees, points, etoiles, halo, groupe, etiquette, tube, sculpter, cap, ell } from './kit.js';
 import { hominine, regard } from './humains.js';
 import { trajet } from './os.js';
 import { greffer } from './matiere.js';
 import { tete } from './visage.js';
+import PARTAGE from './partage-carte.js';
 import { bati, drapeau, FR, figurine, sapin, buisson, pignon, cheval, toile, roue, canon, foule, aller, passage, avancer, salves, recul, couper, chevauchee, corde } from './batir.js';
 
 // Un vrai visage pour les personnages vus de près.
@@ -101,6 +102,28 @@ S.pontDuGard = () => {
 };
 
 /* ---------- Royaume ---------- */
+
+// Le partage de Verdun : l'Empire se fend en trois, puis le contour de la France actuelle se pose dessus.
+S.partage = () => {
+  const G = groupe(), forme = (P) => { const s = new THREE.Shape(P.c.map((q) => new THREE.Vector2(...q))); P.t.forEach((t) => s.holes.push(new THREE.Path(t.map((q) => new THREE.Vector2(...q))))); return s; };
+  const or = new THREE.Color('#dcb964'), dalle = (n, c, e) => { const m = mat(c, { roughness: 0.62 }), g = groupe(PARTAGE[n].map((P) => { const x = new THREE.ExtrudeGeometry(forme(P), { depth: e, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.014, bevelSegments: 2 }); x.rotateX(-Math.PI / 2); return maille(x, m); })); g.m = m; G.add(g); return g; };
+  dalle('reste', '#b9b39c', 0.05);
+  const T = [['ouest', '#3f6fc0', -0.055, 0.02], ['milieu', '#d9902f', 0.0, 0.0], ['est', '#5f9a5c', 0.06, -0.03]].map(([n, c, dx, dz]) => ({ g: dalle(n, '#fff', 0.13), c: new THREE.Color(c), dx, dz }));
+  // Les trois petits-fils de Charlemagne, chacun dans sa part
+  const roi = (x, z, habit) => { const b = bati(), y = 0.142; figurine(b, { p: [0, 0, 0], ry: -Math.PI / 2, h: 0.42, habit, bas: habit, robe: true, coiffeC: '#5a4030' }); b.membre('tete', () => { b.cyl(0.036, 0.04, 0.026, [0, 0.425, 0], '#f0c040', { n: 8 }); for (let i = 0; i < 6; i++) { const q = i / 6 * TAU; b.boite([0.01, 0.022, 0.018], [Math.cos(q) * 0.036, 0.45, Math.sin(q) * 0.036], '#f0c040', [0, -q, 0]); } }); const m = b.fini(); m.position.set(x, y, z); return m; };
+  const R = [[roi(-0.42, 0.12, '#27407f'), 0], [roi(0.24, 0.42, '#8a4a1c'), 1], [roi(0.62, -0.42, '#2f5a38'), 2]]; R.forEach(([m, i]) => T[i].g.add(m));
+  const noms = [['Francie occidentale', -0.44, 0.12, 0], ['Lothaire', 0.24, 0.42, 1], ['Louis', 0.62, -0.42, 2]].map(([n, x, z, i]) => { const e = etiquette(n, i > 0); e.position.set(x, 0.76, z); e.scale.multiplyScalar(i ? 1.35 : 1); T[i].g.add(e); e.material.opacity = 0; return e; });
+  // Contour de la France d'aujourd'hui, tracé peu à peu
+  const trait = PARTAGE.france.map((P) => { const c = new THREE.CatmullRomCurve3(P.c.map(([x, y]) => new THREE.Vector3(x, 0.175, -y)), true, 'catmullrom', 0.1), g = new THREE.TubeGeometry(c, Math.max(60, P.c.length * 5), 0.0105, 6, true), m = maille(g, mat('#ffffff', { roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.55, det: false }), { ombre: false }); m.n = g.index.count; G.add(m); return m; });
+  const pays = etiquette('France actuelle', true, { encre: '#ffffff', bord: 'rgba(31,63,143,.95)' }); pays.position.set(-0.5, 0.3, 0.62); pays.scale.multiplyScalar(1.4); G.add(pays);
+  const mer = eau(0, 2.0, '#4f93ad', 0.86); G.add(mer); G.scale.setScalar(1.18); G.position.y = -0.45; const L = groupe(G);
+  return { g: L, R: 1.8, cy: -0.02, tangage: 0.72, borne: 0.8, fixe: 13, jour: { ...JOUR, f: 3.3 }, maj: (t) => {
+    mer.userData.maj?.(t); const k = lisse(1.6, 3.4, t), d = lisse(2.2, 4.4, t), h = lisse(5, 6.4, t);
+    T.forEach(({ g, c, dx, dz }, i) => { g.m.color.copy(or).lerp(c, k); g.position.set(dx * d, i ? 0 : 0.07 * h, dz * d); });
+    R.forEach(([m, i]) => { const a = lisse(3.4 + i * 0.5, 4.2 + i * 0.5, t); m.scale.setScalar(0.001 + a * (i ? 1 : 1 + 0.18 * h)); m.visible = a > 0; noms[i].material.opacity = lisse(3.9 + i * 0.5, 4.7 + i * 0.5, t); });
+    const f = lisse(7.4, 11, t); trait.forEach((m) => { const corse = m.n < 6000; m.visible = f > 0; m.position.set(corse ? 0 : -0.055, corse ? -0.09 : 0.07, corse ? 0 : 0.02); m.geometry.setDrawRange(0, Math.floor(m.n * f / 3) * 3); }); pays.material.opacity = lisse(10, 11.2, t);
+  } };
+};
 
 S.charlemagne = () => {
   const s = socle({ dessus: '#93a068', dessus2: '#a8a070', flanc: '#6a5440', relief: 0.05 }), G = groupe(s), b = bati({ mur: 'pierre' }), y = -1.1, c = '#dcc8a4', t = '#5f6e72', v = '#3a4246';

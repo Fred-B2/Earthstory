@@ -36,10 +36,17 @@ export default {
     },
     {
       id: 'charlemagne', chapitre: 'fr-royaume', t: AN - 800, date: '25 décembre 800', titre: 'Charlemagne empereur',
-      texte: "Le roi des Francs est couronné à Rome. Son empire couvre une grande partie de l'Europe de l'Ouest. En 843, ses petits-fils se le partagent à Verdun. La part de l'ouest deviendra la France.",
+      texte: "Le roi des Francs est couronné à Rome. Son empire couvre une grande partie de l'Europe de l'Ouest, de Barcelone à Hambourg. La France n'existe pas encore : elle n'en est qu'un morceau.",
       note: "Trois siècles plus tôt, Clovis avait uni les Francs et choisi Paris pour capitale. Ici, la chapelle d'Aix-la-Chapelle.",
       source: ['Larousse, Charlemagne', 'https://www.larousse.fr/encyclopedie/personnage/wd/112805'],
       ciel: ['#7f97b5', '#ece4d4'], encre: '#1d2a3c', scene: 'charlemagne',
+    },
+    {
+      id: 'naissance-france', chapitre: 'fr-royaume', t: AN - 843, date: 'Août 843', titre: 'La France prend forme', naissance: ['Naissance de la France', '#1f3f8f', '#f6f4ee', '#d3242f'],
+      texte: "À Verdun, les trois petits-fils de Charlemagne se partagent son empire. Charles le Chauve reçoit l'ouest, au-delà de l'Escaut, de la Meuse, de la Saône et du Rhône. Cette Francie occidentale deviendra la France.",
+      note: "Un pays ne naît pas en un jour. En 987, Hugues Capet fonde la dynastie qui va l'agrandir. Vers 1190, Philippe Auguste commence à se dire « roi de France » et non plus « roi des Francs ». Frontières simplifiées.",
+      source: ['Université Laval, le traité de Verdun', 'https://axl.cefan.ulaval.ca/francophonie/Traite-Verdun-843.htm'],
+      ciel: ['#6f9fc4', '#efe6cf'], encre: '#142c44', scene: 'partage',
     },
     {
       id: 'cathedrales', chapitre: 'fr-royaume', t: AN - 1163, date: '1163', titre: 'Le chantier de Notre-Dame',

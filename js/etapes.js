@@ -118,7 +118,7 @@ export const ETAPES = [
     ciel: ['#8cc6c4', '#dceccb'], encre: '#17351f', scene: 'plantes',
   },
   {
-    id: 'extinction-ordovicien', chapitre: 'vie', t: 443.1 * Ma, crise: 1, perte: 86, date: "443 millions d'années", titre: "Extinction de l'Ordovicien",
+    id: 'extinction-ordovicien', chapitre: 'vie', t: 443.1 * Ma, crise: 1, perte: 86, date: "443 millions d'années", titre: "Extinction de l'Ordovicien-Silurien",
     texte: "Une glaciation brutale fait baisser le niveau des mers et vide les eaux peu profondes, où vivait presque tout le monde. Les nautiles géants à coquille droite et les trilobites sont durement touchés.",
     source: OWID,
     ciel: ['#5b7f96', '#2b475a'], encre: '#eef6fa', scene: 'ordovicien',
@@ -145,8 +145,8 @@ export const ETAPES = [
     ciel: ['#9cc08a', '#e4e6b4'], encre: '#1e3216', scene: 'carbonifere',
   },
   {
-    id: 'extinction-permien', chapitre: 'vie', t: 251.9 * Ma, crise: 3, perte: 96, pertePrefixe: "Jusqu'à", date: "252 millions d'années", titre: 'La Grande Extinction',
-    texte: "À la fin du Permien, d'immenses éruptions en Sibérie libèrent du CO₂ et du soufre. Le climat s'emballe, les océans se réchauffent, s'acidifient et perdent leur oxygène. C'est la pire crise de l'histoire de la vie.",
+    id: 'extinction-permien', chapitre: 'vie', t: 251.9 * Ma, crise: 3, perte: 96, pertePrefixe: "Jusqu'à", date: "252 millions d'années", titre: 'Extinction Permien-Trias',
+    texte: "À la fin du Permien, d'immenses éruptions en Sibérie libèrent du CO₂ et du soufre. Le climat s'emballe, les océans se réchauffent, s'acidifient et perdent leur oxygène. C'est la pire crise de l'histoire de la vie, surnommée la Grande Extinction.",
     note: "Les estimations varient selon les études, de 80 % à 96 % des espèces marines.",
     source: OWID,
     ciel: ['#7a2415', '#3a0f0c'], encre: '#ffeadb', scene: 'permien',
@@ -159,7 +159,7 @@ export const ETAPES = [
     ciel: ['#e0a878', '#f2d5a6'], encre: '#41220f', scene: 'eoraptor',
   },
   {
-    id: 'extinction-trias', chapitre: 'vie', t: 201.4 * Ma, crise: 4, perte: 80, date: "201 millions d'années", titre: 'Extinction du Trias',
+    id: 'extinction-trias', chapitre: 'vie', t: 201.4 * Ma, crise: 4, perte: 80, date: "201 millions d'années", titre: 'Extinction Trias-Jurassique',
     texte: "Le supercontinent, la Pangée, se déchire. La lave jaillit là où s'ouvrira l'océan Atlantique, et le climat se réchauffe brusquement. La plupart des rivaux des dinosaures disparaissent : la voie est libre.",
     source: OWID,
     ciel: ['#7b3a2c', '#3b1a17'], encre: '#ffece0', scene: 'trias',
@@ -178,8 +178,9 @@ export const ETAPES = [
     ciel: ['#e58f9b', '#f9d3cb'], encre: '#4a1624', scene: 'fleur',
   },
   {
-    id: 'extinction-cretace', chapitre: 'vie', t: 66 * Ma, crise: 5, perte: 76, date: "66 millions d'années", titre: "L'astéroïde",
+    id: 'extinction-cretace', chapitre: 'vie', t: 66 * Ma, crise: 5, perte: 76, date: "66 millions d'années", titre: 'Extinction Crétacé-Paléogène',
     texte: "Un astéroïde de 10 à 15 km s'écrase au Mexique, à Chicxulub. Incendies, tsunamis, puis des années d'obscurité et de froid. Les dinosaures non aviens s'éteignent. Des oiseaux et de petits mammifères survivent.",
+    note: "On l'appelle aussi crise K-T, ou plus simplement la fin des dinosaures.",
     source: ['Natural History Museum, Londres', 'https://www.nhm.ac.uk/discover/how-an-asteroid-caused-extinction-of-dinosaurs.html'],
     ciel: ['#6d1f14', '#2a0c0b'], encre: '#ffeadc', scene: 'asteroide',
   },
