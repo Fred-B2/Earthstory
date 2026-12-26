@@ -1,8 +1,9 @@
-// Les portraits des souverains : un tableau dans un cadre doré, surmonté d'une couronne.
+// Les portraits : un tableau dans un cadre doré, surmonté d'une couronne pour les souverains, d'une cocarde pour les présidents.
 import S from './scenes.js';
 import { THREE, TAU, lisse, mat, maille, groupe } from './kit.js';
 import belgique from './rois-belgique.js';
 import france from './rois-france.js';
+import presidents from './presidents-france.js';
 
 const OR = () => new THREE.MeshStandardMaterial({ color: '#d9a13c', roughness: 0.34, metalness: 0.78 });
 
@@ -34,6 +35,18 @@ function laurier(or) {
   g.add(maille(new THREE.SphereGeometry(0.026, 12, 10), mat('#b8242e', { roughness: 0.3 }), { p: [0, 0, 0.012] })); return g;
 }
 
+// Pour les présidents, une cocarde tricolore plissée, bleu au centre, et ses deux rubans.
+function cocarde(or) {
+  const g = groupe(), plisse = (r0, r1, n, creux, z) => {
+    const P = [], I = [], m = n * 4;
+    for (let i = 0; i <= m; i++) { const a = i / m * TAU, c = Math.cos(a), s = Math.sin(a), v = creux * Math.cos(i / 4 * TAU); P.push(c * r0, s * r0, z + v * 0.4 + 0.012, c * (r1 + v * 0.3), s * (r1 + v * 0.3), z + v); if (i < m) { const k = i * 2; I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setIndex(I); q.computeVertexNormals(); return q;
+  };
+  const tissu = (c) => { const m = mat(c, { roughness: 0.6 }); m.side = THREE.DoubleSide; return m; }, ruban = (s, c) => { const f = new THREE.Shape([[-0.045, 0], [0.045, 0], [0.05, -0.27], [0, -0.225], [-0.05, -0.27]].map(([x, y]) => new THREE.Vector2(x, y))); return maille(new THREE.ExtrudeGeometry(f, { depth: 0.006, bevelEnabled: false }), tissu(c), { p: [s * 0.07, 0.1, 0.0], r: [0, 0, s * 0.42] }); };
+  g.add(ruban(-1, '#2447a0'), ruban(1, '#c8202f'), maille(plisse(0.13, 0.2, 30, 0.012, 0.03), tissu('#c8202f')), maille(plisse(0.075, 0.142, 24, 0.009, 0.045), tissu('#f4f1ea')), maille(plisse(0.0, 0.086, 16, 0.006, 0.058), tissu('#2447a0')), maille(new THREE.SphereGeometry(0.024, 14, 10), or, { p: [0, 0, 0.074], s: [1, 1, 0.6] }));
+  g.children.forEach((o) => { o.position.y += 0.1; }); return g;
+}
+
 // En attendant l'image, ou s'il n'en existe pas : le nom sur un fond de velours.
 function toileNom(e) {
   const c = document.createElement('canvas'); c.width = 480; c.height = 600; const x = c.getContext('2d'), g = x.createRadialGradient(240, 260, 20, 240, 300, 420);
@@ -56,10 +69,10 @@ function tableau(e) {
   const perles = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0155, 10, 8), or, N.length), M = new THREE.Matrix4(); N.forEach((p, i) => perles.setMatrixAt(i, M.makeTranslation(...p))); G.add(perles);
   const petale = new THREE.SphereGeometry(1, 12, 8);
   [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => { const r = groupe(); for (let i = 0; i < 8; i++) { const q = i / 8 * TAU; r.add(maille(petale, or, { p: [Math.cos(q) * 0.066, Math.sin(q) * 0.066, 0], s: [0.05, 0.024, 0.02], r: [0, 0, q] })); } r.add(maille(petale, or, { p: [0, 0, 0.014], s: 0.032 })); r.position.set(a * (L + 0.135), b * (H + 0.135), 0.118); G.add(r); });
-  const c = e.laurier ? laurier(or) : couronne(or, e.velours); c.position.set(0, H + 0.27, 0.06); c.scale.setScalar(1.15); G.add(c); G.position.y = -0.14;
+  const fixe = e.laurier || e.genre === 'president', c = e.genre === 'president' ? cocarde(or) : e.laurier ? laurier(or) : couronne(or, e.velours); c.position.set(0, H + 0.27, 0.06); c.scale.setScalar(1.15); G.add(c); G.position.y = -0.14;
   const T = groupe(G), haut = H + 0.7;
   // Le tableau se tourne vers nous, puis oscille à peine : la lumière glisse sur la dorure.
-  return { g: T, R: Math.max(L + 0.26, haut / 1.02) * 1.02, cy: 0.03, tangage: 0.02, borne: 0.9, fixe: 6, jour: { c: '#fff1dc', f: 2.7, ciel: '#ffffff', sol: '#7a6a5a', a: 2.6, pos: [2.2, 3.4, 5.5] }, maj: (t) => { const k = 1 - lisse(0, 1.5, t); T.rotation.y = -0.95 * k + 0.13 * Math.sin(t * 0.45) * (1 - k); if (!e.laurier) c.rotation.y = t * 0.35; } };
+  return { g: T, R: Math.max(L + 0.26, haut / 1.02) * 1.02, cy: 0.03, tangage: 0.02, borne: 0.9, fixe: 6, jour: { c: '#fff1dc', f: 2.7, ciel: '#ffffff', sol: '#7a6a5a', a: 2.6, pos: [2.2, 3.4, 5.5] }, maj: (t) => { const k = 1 - lisse(0, 1.5, t); T.rotation.y = -0.95 * k + 0.13 * Math.sin(t * 0.45) * (1 - k); if (!fixe) c.rotation.y = t * 0.35; } };
 }
 
-for (const e of [...belgique.etapes, ...france.etapes]) S[e.scene] = () => tableau(e);
+for (const e of [...belgique.etapes, ...france.etapes, ...presidents.etapes]) S[e.scene] = () => tableau(e);

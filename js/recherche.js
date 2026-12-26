@@ -28,7 +28,7 @@ const FICHES = ONGLETS.flatMap((o) => {
     return {
       onglet: o, i, etape: e, nom, titre, texte,
       // Ce qu'on fouille, du plus parlant au moins parlant.
-      champs: [[12, decouper(titre)], [8, decouper(e.date)], [3, decouper(texte)], [2, decouper(`${nom} ${chapitre} ${e.regne ? 'roi souverain règne' : ''} ${e.crise ? 'extinction crise' : ''}`)]],
+      champs: [[12, decouper(titre)], [8, decouper(e.date)], [3, decouper(texte)], [2, decouper(`${nom} ${chapitre} ${e.genre === 'president' ? 'président république mandat' : e.regne ? 'roi souverain règne' : ''} ${e.crise ? 'extinction crise' : ''}`)]],
       debut: hote.id === 'belgique' || hote.id === 'france' ? AN - e.t : null,
     };
   });

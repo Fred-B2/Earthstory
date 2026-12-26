@@ -157,7 +157,7 @@ function ecrire(i) {
   $('date').textContent = fine(e.date); $('titre').textContent = fine(e.titre); $('texte').textContent = fine(e.texte); $('note').textContent = fine(e.note || '');
   $('surnom').hidden = !e.surnom; $('surnom').textContent = fine(e.surnom || '');
   $('perte').hidden = !e.crise && !e.regne;
-  if (e.regne) { const b = document.createElement('i'); b.style.setProperty('--p', `${e.part}%`); $('perte').replaceChildren(b, `${e.regne} de règne${e.encours ? ', en cours' : ''}`); }
+  if (e.regne) { const b = document.createElement('i'); b.style.setProperty('--p', `${e.part}%`); $('perte').replaceChildren(b, `${e.regne} ${e.temps}${e.encours ? ', en cours' : ''}`); }
   if (e.crise) { const b = document.createElement('i'); b.style.setProperty('--p', `${e.perte}%`); $('perte').replaceChildren(b, fine(`${e.pertePrefixe || 'Environ'} ${e.perte} % des espèces perdues`)); }
   $('naissance').hidden = !e.naissance;
   if (e.naissance) { const [n, ...c] = e.naissance, b = document.createElement('i'); b.style.background = `linear-gradient(90deg, ${c[0]} 33.3%, ${c[1]} 33.3% 66.6%, ${c[2]} 66.6%)`; $('naissance').replaceChildren(b, n); }
@@ -305,6 +305,9 @@ zone.addEventListener('pointermove', (e) => {
 const lacher = (e) => { if (performance.now() - vue.instant > 90) vue.roule = null; doigts.delete(e.pointerId); ecart = 0; };
 zone.addEventListener('pointerup', lacher); zone.addEventListener('pointercancel', lacher);
 zone.addEventListener('wheel', (e) => { e.preventDefault(); vue.zoom = borner(vue.zoom * Math.exp(-e.deltaY * 0.0012), 0.7, active?.tourner ? 4 : 2.6); vue.repos = 0; sale = true; }, { passive: false });
+
+// Quand le portrait est rangé à côté du nom, il suit le défilement du texte.
+$('recit').addEventListener('scroll', () => { const cote = document.body.classList.contains('royaute') && getComputedStyle($('scene')).zIndex === '1'; zone.style.transform = cote ? `translateY(${-$('recit').scrollTop}px)` : ''; sale = true; }, { passive: true });
 
 // Glisser le texte vers la gauche ou la droite change d'étape.
 let appui = null;

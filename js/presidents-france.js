@@ -1,0 +1,39 @@
+// Les présidents de la République française, de 1848 à aujourd'hui.
+import { regnes } from './regnes.js';
+const C = {
+  'pf-2-3': { ciel: ['#33506f', '#121f30'], encre: '#eef3f8', velours: '#234a78' },
+  'pf-entre': { ciel: ['#5a4a3c', '#211a15'], encre: '#fbf0e0', velours: '#5a3a22' },
+  'pf-4': { ciel: ['#4a6a66', '#17282a'], encre: '#eaf5f1', velours: '#1f5552' },
+  'pf-5': { ciel: ['#8fb0d2', '#f4ede0'], encre: '#172c4c', velours: '#24488c' },
+};
+export default {
+  rang: ['président', 'depuis 1848'],
+  chapitres: [{ id: 'pf-2-3', nom: 'IIe et IIIe' }, { id: 'pf-entre', nom: '1913 à 1940' }, { id: 'pf-4', nom: 'IVe' }, { id: 'pf-5', nom: 'Ve République' }],
+  etapes: regnes([
+    ['louis-napoleon', 'Louis-Napoléon Bonaparte', 'le premier président', 'pf-2-3', '20/12/1848', '2/12/1852', "Neveu de Napoléon, il est le premier président élu par les citoyens. Seuls les hommes votent. Il prend tout le pouvoir par la force le 2 décembre 1851, puis devient l'empereur Napoléon III.", "C'est le seul président de la IIe République."],
+    ['thiers', 'Adolphe Thiers', 'le fondateur de la IIIe', 'pf-2-3', '31/8/1871', '24/5/1873', "Après la défaite contre la Prusse, il fait écraser la Commune de Paris dans le sang. Il paie vite la somme due à l'Allemagne, ce qui permet le départ de ses troupes."],
+    ['mac-mahon', 'Patrice de Mac Mahon', 'le maréchal monarchiste', 'pf-2-3', '24/5/1873', '30/1/1879', "Ce maréchal aurait préféré le retour d'un roi. En 1877, il dissout la Chambre des députés, mais les républicains gagnent les élections. Il finit par démissionner."],
+    ['grevy', 'Jules Grévy', 'le républicain discret', 'pf-2-3', '30/1/1879', '2/12/1887', "La République s'installe : la Marseillaise devient l'hymne, le 14 juillet la fête nationale, et l'école est gratuite et obligatoire. Son gendre vendait des décorations, et le scandale le pousse à partir."],
+    ['carnot', 'Sadi Carnot', 'le président de la tour Eiffel', 'pf-2-3', '3/12/1887', '25/6/1894', "En 1889, il ouvre l'Exposition universelle de Paris, où l'on découvre la tour Eiffel. Un anarchiste le poignarde à Lyon en juin 1894.", "Il repose au Panthéon."],
+    ['casimir-perier', 'Jean Casimir-Perier', 'le mandat le plus court', 'pf-2-3', '27/6/1894', '16/1/1895', "Il démissionne au bout de six mois et demi, car il estime n'avoir aucun vrai pouvoir. Le capitaine Dreyfus est condamné à tort pendant son mandat."],
+    ['faure', 'Félix Faure', "l'ami de la Russie", 'pf-2-3', '17/1/1895', '16/2/1899', "Il renforce l'alliance avec la Russie. L'affaire Dreyfus divise le pays : en 1898, Émile Zola publie « J'accuse…! ». Le président meurt soudainement à l'Élysée."],
+    ['loubet', 'Émile Loubet', "l'apaisement", 'pf-2-3', '18/2/1899', '18/2/1906', "Il gracie Dreyfus. La France et le Royaume-Uni signent l'Entente cordiale en 1904. La loi de 1905 sépare les Églises et l'État."],
+    ['fallieres', 'Armand Fallières', 'le président vigneron', 'pf-2-3', '18/2/1906', '18/2/1913', "Le capitaine Dreyfus est enfin reconnu innocent. Le repos du dimanche devient une loi en 1906. Opposé à la peine de mort, le président gracie beaucoup de condamnés."],
+    ['poincare', 'Raymond Poincaré', 'le président de la Grande Guerre', 'pf-entre', '18/2/1913', '18/2/1920', "Il appelle les Français à l'« union sacrée » en août 1914. Fin 1917, il choisit Georges Clemenceau, son rival, pour diriger le gouvernement jusqu'à la victoire."],
+    ['deschanel', 'Paul Deschanel', 'sept mois à l’Élysée', 'pf-entre', '18/2/1920', '21/9/1920', "Une nuit de mai 1920, il tombe d'un train en marche et se retrouve en pyjama le long de la voie. Malade, il démissionne quelques mois plus tard.", "Il a défendu l'abolition de la peine de mort et le vote des femmes."],
+    ['millerand', 'Alexandre Millerand', 'le président qui voulait gouverner', 'pf-entre', '23/9/1920', '11/6/1924', "Il veut donner plus de pouvoir au président et prend parti pour la droite. La gauche gagne les élections de 1924 et l'oblige à partir.", "Le Soldat inconnu est inhumé sous l'Arc de triomphe en 1921."],
+    ['doumergue', 'Gaston Doumergue', 'le président souriant', 'pf-entre', '13/6/1924', '13/6/1931', "Très populaire, il est le premier président protestant. Son mandat couvre les Années folles, puis le début de la crise économique mondiale."],
+    ['doumer', 'Paul Doumer', 'le président assassiné en 1932', 'pf-entre', '13/6/1931', '7/5/1932', "Quatre de ses fils sont morts à cause de la Grande Guerre. Un émigré russe lui tire dessus dans un salon du livre, à Paris. Il meurt le lendemain."],
+    ['lebrun', 'Albert Lebrun', 'le dernier de la IIIe', 'pf-entre', '10/5/1932', '11/7/1940', "En 1936, le Front populaire crée les congés payés. Après la défaite de 1940, le Parlement donne les pleins pouvoirs au maréchal Pétain. La IIIe République s'arrête là.", "La France n'a plus de président jusqu'en 1947."],
+    ['auriol', 'Vincent Auriol', 'le premier de la IVe', 'pf-4', '16/1/1947', '16/1/1954', "La France se reconstruit et commence à bâtir l'Europe avec ses voisins. Les gouvernements tombent les uns après les autres, et la guerre dure en Indochine."],
+    ['coty', 'René Coty', "l'appel à de Gaulle", 'pf-4', '16/1/1954', '8/1/1959', "Il faut treize tours de vote au Parlement pour l'élire. La guerre d'Algérie éclate en 1954. En mai 1958, face à la crise, il appelle le général de Gaulle."],
+    ['de-gaulle', 'Charles de Gaulle', "l'homme du 18 juin", 'pf-5', '8/1/1959', '28/4/1969', "Chef de la France libre pendant la guerre, il fonde la Ve République. L'Algérie devient indépendante en 1962. Il démissionne après avoir perdu un référendum, un an après Mai 68.", "En 1965, il est le premier président de la Ve élu directement par tous les citoyens."],
+    ['pompidou', 'Georges Pompidou', 'le président bâtisseur', 'pf-5', '20/6/1969', '2/4/1974', "Il mise sur l'industrie, les autoroutes et l'art moderne. Le premier choc pétrolier frappe en 1973. Malade, il meurt avant la fin de son mandat.", "Le Centre Pompidou, à Paris, porte son nom."],
+    ['giscard', "Valéry Giscard d'Estaing", 'la majorité à 18 ans', 'pf-5', '27/5/1974', '21/5/1981', "La majorité passe de 21 à 18 ans. La loi portée par Simone Veil autorise l'avortement en 1975. Le chômage monte, et il perd l'élection de 1981."],
+    ['mitterrand', 'François Mitterrand', 'le plus long mandat', 'pf-5', '21/5/1981', '17/5/1995', "Premier président socialiste de la Ve, il abolit la peine de mort en 1981. Il ajoute une cinquième semaine de congés payés et fait construire la pyramide du Louvre.", "Il reste quatorze ans, un record."],
+    ['chirac', 'Jacques Chirac', 'le non à la guerre en Irak', 'pf-5', '17/5/1995', '16/5/2007', "En 1995, il reconnaît le rôle de la France dans la déportation des Juifs. Il met fin au service militaire obligatoire et refuse la guerre en Irak en 2003.", "En 2000, le mandat présidentiel passe de sept à cinq ans."],
+    ['sarkozy', 'Nicolas Sarkozy', 'face à la crise de 2008', 'pf-5', '16/5/2007', '15/5/2012', "Il affronte la grande crise financière de 2008. L'âge de la retraite passe de 60 à 62 ans. La France participe à la guerre en Libye en 2011."],
+    ['hollande', 'François Hollande', 'le mariage pour tous', 'pf-5', '15/5/2012', '14/5/2017', "Le mariage est ouvert aux couples de même sexe en 2013. En 2015, des attentats frappent Paris, puis le monde signe l'accord de Paris sur le climat."],
+    ['macron', 'Emmanuel Macron', 'le président actuel', 'pf-5', '14/5/2017', '', "Élu à 39 ans, il est le plus jeune président. Il traverse la crise des Gilets jaunes, le Covid et la guerre en Ukraine. Il est réélu en 2022.", "Il ne peut pas se présenter en 2027 après deux mandats de suite."],
+  ], C, ['Wikipédia', 'https://en.wikipedia.org/wiki/List_of_presidents_of_France'], { genre: 'president', dossier: 'presidents', temps: 'de mandat', titre: 'Président' }),
+};
