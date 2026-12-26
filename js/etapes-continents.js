@@ -30,9 +30,9 @@ export default {
       source: ['Live Science, les supercontinents', 'https://www.livescience.com/planet-earth/geology/columbia-rodinia-and-pangaea-a-history-of-earths-supercontinents'],
     }),
     e({
-      id: 'avalonia', chapitre: 'gondwana', t: 470 * Ma, date: '470 millions d\'années', titre: 'La Belgique près du pôle Sud', vers: [-48, -62],
+      id: 'avalonia', chapitre: 'gondwana', t: 470 * Ma, date: '470 millions d\'années', titre: 'Avalonia se détache', vers: [-48, -62],
       texte: "Un petit continent, Avalonia, se détache du Gondwana et part vers le nord. Il porte les futures terres de la Belgique, des Pays-Bas et de l'Angleterre.",
-      note: "L'épingle jaune suit la Belgique jusqu'à aujourd'hui. Ici, elle se trouve loin dans l'hémisphère sud.",
+      note: "Le petit point jaune situe ces terres, ici loin dans l'hémisphère sud.",
       source: ['Wikipédia, Avalonia', 'https://en.wikipedia.org/wiki/Avalonia'],
     }),
     e({
@@ -43,7 +43,7 @@ export default {
     }),
     e({
       id: 'pangee-naissance', chapitre: 'pangee', t: 320 * Ma, date: '320 millions d\'années', titre: 'La Pangée s\'assemble', vers: [0, 8],
-      texte: "Le Gondwana remonte et percute les terres du nord. La Belgique et la France se retrouvent tout près de l'équateur, couvertes de forêts marécageuses. Enfouies, elles deviendront le charbon de Wallonie et du Nord.",
+      texte: "Le Gondwana remonte et percute les terres du nord. L'Europe de l'Ouest se retrouve tout près de l'équateur, couverte de forêts marécageuses. Enfouies, elles deviendront du charbon.",
       source: ['Live Science, les supercontinents', 'https://www.livescience.com/planet-earth/geology/columbia-rodinia-and-pangaea-a-history-of-earths-supercontinents'],
     }),
     e({

@@ -54,8 +54,11 @@ header { display: flex; flex-wrap: wrap; align-items: center; padding: 6px calc(
 #onglets button[aria-current] { background: var(--encre); color: var(--bas); }
 h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: auto; }
 
-#scene { touch-action: none; cursor: grab; min-height: 170px; }
+#scene { position: relative; touch-action: none; cursor: grab; min-height: 170px; }
 #scene:active { cursor: grabbing; }
+#astuce { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); margin: 0; padding: 5px 12px; border-radius: 99px; background: var(--encre); color: var(--bas); font-size: 13.5px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; animation: astuce 6s 1.2s ease; }
+#astuce.vue { display: none; }
+@keyframes astuce { 12%, 80% { opacity: 1; } }
 
 #recit {
   padding: 0 var(--marge) 8px;

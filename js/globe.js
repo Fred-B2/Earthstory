@@ -10,15 +10,15 @@ const lire = (x, T) => { const s = atob(x), b = new Uint8Array(s.length); for (l
 // Les données ont le nord en z ; ici le nord est en y et le méridien de Greenwich face à la caméra.
 const versTrois = (a, i) => [a[i + 1] / 32767, a[i + 2] / 32767, a[i] / 32767];
 
-function etiquette(texte, fort) {
-  const c = document.createElement('canvas'), x = c.getContext('2d'), police = `700 ${fort ? 46 : 42}px "Familjen Grotesk", sans-serif`;
+function etiquette(texte, petite) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), police = '700 42px "Familjen Grotesk", sans-serif';
   x.font = police; c.width = Math.ceil(x.measureText(texte).width) + 44; c.height = 72;
   x.font = police; x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (fort) { x.fillStyle = '#17252e'; x.beginPath(); x.roundRect(0, 4, c.width, 64, 32); x.fill(); x.fillStyle = '#fff'; } else { x.lineWidth = 9; x.lineJoin = 'round'; x.strokeStyle = 'rgba(255,250,238,.88)'; x.strokeText(texte, c.width / 2, 38); x.fillStyle = '#1b2a33'; }
+  x.lineWidth = 9; x.lineJoin = 'round'; x.strokeStyle = 'rgba(255,250,238,.88)'; x.strokeText(texte, c.width / 2, 38); x.fillStyle = '#1b2a33';
   x.fillText(texte, c.width / 2, 38);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })), k = fort ? 0.0052 : 0.0046;
-  s.scale.set(c.width * k, c.height * k, 1); s.renderOrder = fort ? 3 : 2; return s;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })), k = petite ? 0.0031 : 0.0046;
+  s.scale.set(c.width * k, c.height * k, 1); s.renderOrder = 2; return s;
 }
 
 function plaques(D) {
@@ -63,8 +63,9 @@ function plaques(D) {
   }
 
   const reperes = D.reperes.filter((r) => r.n !== 'Paris').map((r) => {
-    const moi = r.n === 'Belgique', v = new THREE.Vector3(r.v[1], r.v[2], r.v[0]).normalize(), s = etiquette(r.n, moi), o = groupe(s);
-    if (moi) { s.position.y = 0.52; s.renderOrder = 4; o.add(maille(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 8), mat('#17252e'), { p: [0, 0.18, 0] }), maille(sph(0.05, 16, 12), mat('#ffd23c', { roughness: 0.4 }), { p: [0, 0.36, 0] })); }
+    const moi = r.n === 'Belgique', // un simple point, pour se situer
+       v = new THREE.Vector3(r.v[1], r.v[2], r.v[0]).normalize(), s = etiquette(r.n, moi), o = groupe(s);
+    if (moi) { s.center.set(0.5, 1.15); o.add(maille(sph(0.026, 16, 12), mat('#ffd23c', { roughness: 0.4 }))); }
     const debut = Math.min(...D.groupes.filter((x) => x[0] === r.p).map((x) => x[1]), moi ? 600 : 4000), w = new THREE.Vector3(), cam = new THREE.Vector3();
     // Un nom passé derrière l'horizon s'efface.
     s.onBeforeRender = (_, __, camera) => { o.getWorldPosition(w); cam.copy(camera.position).normalize(); s.material.opacity = lisse(0.3, 0.55, w.normalize().dot(cam)); };
@@ -78,20 +79,26 @@ S.globe = () => {
   terre.add(maille(sph(RAYON, 96, 64), mat('#2f8aa3', { roughness: 0.42 }), { ombre: false }));
   [1, -1].forEach((k) => terre.add(maille(new THREE.CylinderGeometry(0.022, 0.022, 0.3, 12), axe, { p: [0, k * (RAYON + 0.12), 0] }), maille(sph(0.045, 16, 12), axe, { p: [0, k * (RAYON + 0.28), 0] })));
   terre.add(maille(new THREE.TorusGeometry(RAYON * 1.001, 0.006, 6, 160), mat('#bfe0e4'), { r: [Math.PI / 2, 0, 0], ombre: false })); // l'équateur
-  const ici = { age: 0, la: 0, lo: 0 }; let de = null, a = null, t0 = 0, duree = 1, vu = null;
-  const poser = () => { terre.rotation.set(ici.la * Math.PI / 180, -ici.lo * Math.PI / 180, 0); if (P && vu !== ici.age) { P.placer(ici.age); vu = ici.age; } };
+  // `la`, `lo` : le point tourné vers le lecteur à cette étape. `dla`, `dlo` : ce que le doigt y ajoute.
+  const ici = { age: 0, la: 0, lo: 0, dla: 0, dlo: 0 }; let de = null, a = null, t0 = 0, duree = 1, vu = null, bercer = 1, temps = 0;
+  const bercement = () => bercer * 7 * Math.sin(temps * 0.35);
+  const poser = () => { ici.dla = Math.max(-90, Math.min(90, ici.la + ici.dla)) - ici.la; terre.rotation.set((ici.la + ici.dla) * Math.PI / 180, (bercement() + ici.dlo - ici.lo) * Math.PI / 180, 0); if (P && vu !== ici.age) { P.placer(ici.age); vu = ici.age; } };
   const pret = import('./continents-donnees.js').then(async (D) => { try { await document.fonts.load('700 42px "Familjen Grotesk"'); } catch { /* police de secours */ } P = plaques(D.default); terre.add(...P.objets); vu = null; poser(); S.signal?.(); });
   return {
     g: G, R: 2.12, cy: 0, tangage: 0.06, pret,
     jour: { c: '#fff3dc', f: 3.1, ciel: '#ffffff', sol: '#8a7a60', a: 1.55, pos: [-3, 4, 5] },
+    // Le globe roule sous le doigt, dans tous les sens (angles en degrés).
+    tourner: (dlo, dla) => { ici.dlo += bercement() + dlo; bercer = 0; ici.dla += dla; if (a) { a.dlo = de.dlo = ici.dlo; a.dla = de.dla = ici.dla; } },
     viser: (e, t, net) => {
-      const b = { age: e.t / 1e6, la: e.vers[0], lo: e.vers[1] };
-      if (net) { Object.assign(ici, b); a = null; poser(); return; }
+      const b = { age: e.t / 1e6, la: e.vers[0], lo: e.vers[1], dla: 0, dlo: 0 };
+      if (net) { Object.assign(ici, b); a = null; bercer = 1; temps = 0; poser(); return; }
+      ici.dlo = (((ici.dlo + bercement() + 180) % 360) + 360) % 360 - 180; bercer = 0;
       de = { ...ici }; a = b; t0 = t; a.lo = de.lo + ((b.lo - de.lo + 540) % 360 + 360) % 360 - 180; duree = 2.2 + Math.min(2.2, Math.abs(b.age - de.age) / 45);
     },
     maj: (t) => {
-      if (a) { const k = lisse(0, 1, (t - t0) / duree); for (const c of ['age', 'la', 'lo']) ici[c] = de[c] + (a[c] - de[c]) * k; if (k >= 1) a = null; poser(); }
-      terre.rotation.y = -ici.lo * Math.PI / 180 + 0.12 * Math.sin(t * 0.35);
+      temps = t;
+      if (a) { const k = lisse(0, 1, (t - t0) / duree); for (const c in ici) ici[c] = de[c] + (a[c] - de[c]) * k; if (k >= 1) a = null; }
+      poser();
     },
   };
 };

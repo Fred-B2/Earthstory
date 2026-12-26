@@ -59,6 +59,7 @@ function obtenir(i) {
   return s;
 }
 
+const doigts = new Map(); let ecart = 0;
 const vue = { lacet: 0, tangage: 0.2, zoom: 1, elan: 0, repos: 0, dx: 0, dy: 0, d: 12, entree: 0 };
 let active = null, horloge = 0, avantT = 0, sale = true;
 
@@ -99,6 +100,7 @@ function image(ms) {
   else {
     surveiller(ecoule); horloge += dt; vue.entree *= Math.exp(-dt * 4.5); vue.repos += dt;
     vue.lacet += vue.elan * dt; vue.elan *= Math.exp(-dt * 3);
+    if (vue.roule && !doigts.size) { const f = Math.exp(-dt * 3.2); active.tourner?.(vue.roule[0] * dt, vue.roule[1] * dt); vue.roule = Math.hypot(...vue.roule) > 2 ? vue.roule.map((v) => v * f) : null; }
     if (vue.retour) { const k = Math.exp(-dt * 2.2); vue.lacet = Math.atan2(Math.sin(vue.lacet), Math.cos(vue.lacet)) * k; vue.tangage += ((active.tangage ?? 0.2) - vue.tangage) * (1 - k); }
     if (vue.repos > 2.5 && !active.borne && !active.viser) vue.lacet += dt * 0.07 * borner((vue.repos - 2.5) / 2, 0, 1);
   }
@@ -121,6 +123,7 @@ function montrer(i) {
   ambiance.color.set(j.ciel); ambiance.groundColor.set(j.sol); ambiance.intensity = j.a * 0.3;
   SOLEIL.value.set(...j.pos).normalize(); monde.environment = ciel([e.ciel[0], e.ciel[1]], j.sol, j.pos, Math.min(1, j.f / 3)); monde.environmentIntensity = 0.1 + j.a * 0.24;
   contre.color.set(e.ciel[0]); contre.intensity = 0.9; contre.position.set(-j.pos[0], 2, -j.pos[2]);
+  vue.roule = null; $('astuce').hidden = !active.tourner;
   if (suite) { vue.retour = !calme.matches; vue.elan = 0; if (calme.matches) vue.lacet = active.lacet || 0; vue.repos = 0; sale = true; return; }
   Object.assign(vue, { retour: false, lacet: active.lacet || 0, tangage: active.tangage ?? 0.2, zoom: 1, elan: 0, repos: 0, entree: calme.matches ? 0 : 1 });
   horloge = 0; cadrer(true); sale = true;
@@ -241,18 +244,24 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') pas(1); else if (e.key === 'ArrowLeft') pas(-1);
 });
 
-const doigts = new Map(); let ecart = 0;
 const zone = $('scene');
-zone.addEventListener('pointerdown', (e) => { try { zone.setPointerCapture(e.pointerId); } catch { /* déjà relâché */ } doigts.set(e.pointerId, [e.clientX, e.clientY]); vue.elan = 0; ecart = 0; });
+zone.addEventListener('pointerdown', (e) => { try { zone.setPointerCapture(e.pointerId); } catch { /* déjà relâché */ } doigts.set(e.pointerId, [e.clientX, e.clientY]); vue.elan = 0; vue.roule = null; vue.instant = performance.now(); ecart = 0; });
 zone.addEventListener('pointermove', (e) => {
   const p = doigts.get(e.pointerId); if (!p) return;
   const dx = e.clientX - p[0], dy = e.clientY - p[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]); vue.repos = 0; vue.retour = false; sale = true;
-  if (doigts.size === 2) { const [a, b] = [...doigts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) vue.zoom = borner(vue.zoom * n / ecart, 0.7, 2.6); ecart = n; return; }
+  if (doigts.size === 2) { const [a, b] = [...doigts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) vue.zoom = borner(vue.zoom * n / ecart, 0.7, active?.tourner ? 4 : 2.6); ecart = n; return; }
+  $('astuce').classList.add('vue');
+  if (active?.tourner) {
+    // Le point touché reste sous le doigt : on convertit les pixels en degrés à la surface du globe.
+    const r = zone.getBoundingClientRect(), k = 57.3 / (Math.min(r.width, r.height) * 0.44 * vue.zoom);
+    active.tourner(dx * k, dy * k); const n = performance.now(), s = Math.max(0.008, (n - vue.instant) / 1000 || 0.016); vue.instant = n;
+    vue.roule = [borner(dx * k / s, -400, 400), borner(dy * k / s, -400, 400)]; return;
+  }
   vue.lacet -= dx * 0.009; vue.tangage = borner(vue.tangage + dy * 0.006, -0.12, 1.25); vue.elan = -dx * 0.25;
 });
-const lacher = (e) => { doigts.delete(e.pointerId); ecart = 0; };
+const lacher = (e) => { if (performance.now() - vue.instant > 90) vue.roule = null; doigts.delete(e.pointerId); ecart = 0; };
 zone.addEventListener('pointerup', lacher); zone.addEventListener('pointercancel', lacher);
-zone.addEventListener('wheel', (e) => { e.preventDefault(); vue.zoom = borner(vue.zoom * Math.exp(-e.deltaY * 0.0012), 0.7, 2.6); vue.repos = 0; sale = true; }, { passive: false });
+zone.addEventListener('wheel', (e) => { e.preventDefault(); vue.zoom = borner(vue.zoom * Math.exp(-e.deltaY * 0.0012), 0.7, active?.tourner ? 4 : 2.6); vue.repos = 0; sale = true; }, { passive: false });
 
 // Glisser le texte vers la gauche ou la droite change d'étape.
 let appui = null;
@@ -269,4 +278,4 @@ choisir(premier); dresser(); aller(depart, { net: true });
 requestAnimationFrame(image);
 
 // Pour les essais : figer une scène à un instant donné.
-window.__essai = { aller, montrer, onglet: (id) => { choisir(ONGLETS.find((o) => o.id === id)); dresser(); return ETAPES.map((e) => e.id); }, figer: (i, t) => { ecrire(i); reperes(i); demande = i; montrer(i); $('voile').classList.add('leve'); $('recit').classList.remove('change'); vue.entree = 0; horloge = t; dessiner(); }, vue, info: () => labo.info || rendu.info.render, labo: () => labo, palier: () => palier };
+window.__essai = { aller, montrer, onglet: (id) => { choisir(ONGLETS.find((o) => o.id === id)); dresser(); return ETAPES.map((e) => e.id); }, figer: (i, t) => { ecrire(i); reperes(i); demande = i; montrer(i); $('voile').classList.add('leve'); $('recit').classList.remove('change'); vue.entree = 0; horloge = t; dessiner(); }, vue, scene: () => active, info: () => labo.info || rendu.info.render, labo: () => labo, palier: () => palier };

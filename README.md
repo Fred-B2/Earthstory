@@ -5,7 +5,7 @@ Quatre lignes du temps en 3D, en français, qui s'ouvrent dans le navigateur (t�
 | Onglet | Contenu |
 | --- | --- |
 | Univers | 34 étapes : l'Univers, la Terre et la Lune, la vie, les cinq extinctions de masse, l'évolution humaine |
-| Continents | 12 étapes sur un globe où les plaques glissent d'une époque à l'autre, depuis 900 millions d'années |
+| Continents | 12 étapes sur un globe à tourner dans tous les sens, où les plaques glissent d'une époque à l'autre, depuis 900 millions d'années |
 | Belgique | 16 étapes, des Néandertaliens de Spy à l'État fédéral |
 | France | 17 étapes, de la grotte Chauvet à la réouverture de Notre-Dame |
 
