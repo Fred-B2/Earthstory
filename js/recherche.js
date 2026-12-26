@@ -5,7 +5,7 @@ import ONGLETS from './onglets.js';
 const VIDES = new Set('le la les l un une des du de d et en au aux a ou qui que quand'.split(' '));
 const ROMAINS = ['', 'ier', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii', 'xviii', 'xix', 'xx', 'xxi'];
 // Des mots courants qui en cherchent un autre dans les textes.
-const VOISINS = { homme: 'humain', humain: 'homo', singe: 'primate', meteorite: 'asteroide', comete: 'asteroide', roi: 'souverain', reine: 'souverain' };
+const VOISINS = { homme: 'humain', humain: 'homo', singe: 'primate', meteorite: 'asteroide', comete: 'asteroide', roi: 'souverain' };
 const AN = 2026;
 
 // Une lettre simple pour chaque lettre du texte d'origine : les positions restent les mêmes, sauf pour œ et æ, traités à part.
