@@ -20,6 +20,7 @@
   <header>
     <h1>Earthstory</h1>
     <nav id="onglets" aria-label="Frises"></nav>
+    <div id="volets" role="group" aria-label="Histoire ou royauté" hidden></div>
     <button id="lecture" type="button" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icone-lecture" d="M7 4.5v15l12.5-7.5z"/></svg><span>Lecture</span>
     </button>
@@ -34,10 +35,12 @@
     <p id="date">13,8 milliards d'années</p>
     <p id="naissance" hidden></p>
     <h2 id="titre">Le Big Bang</h2>
+    <p id="surnom" hidden></p>
     <p id="perte" hidden></p>
     <p id="texte">Chargement de la première scène.</p>
     <p id="note"></p>
     <p id="source"><a href="https://github.com" target="_blank" rel="noopener"></a></p>
+    <p id="credit" hidden><a href="https://commons.wikimedia.org" target="_blank" rel="noopener"></a></p>
   </main>
 
   <nav id="frise" aria-label="Ligne du temps">

@@ -8,6 +8,7 @@ import SCENES, { construire } from './scenes.js';
 import './globe.js';
 import './belgique.js';
 import './france.js';
+import './portrait.js';
 
 const $ = (id) => document.getElementById(id);
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
@@ -15,6 +16,7 @@ const DUREE = 9000;
 
 // L'onglet affiché : ses étapes, ses chapitres, son point de départ dans le temps.
 let onglet, ETAPES, CHAPITRES, DEBUT, debuts;
+const volets = new Map(), famille = (o) => ONGLETS.filter((x) => (x.dans || x.id) === (o.dans || o.id)); // les frises d'un même onglet, et la dernière ouverte
 const places = new Map(); // dernière étape vue dans chaque onglet
 function choisir(o) {
   onglet = o; ({ etapes: ETAPES, chapitres: CHAPITRES } = o); DEBUT = ETAPES[0].t;
@@ -152,12 +154,15 @@ function ecrire(i) {
   r.setProperty('--haut', e.ciel[0]); r.setProperty('--bas', e.ciel[1]); r.setProperty('--encre', e.encre);
   document.querySelector('meta[name=theme-color]').content = e.ciel[0];
   $('date').textContent = fine(e.date); $('titre').textContent = fine(e.titre); $('texte').textContent = fine(e.texte); $('note').textContent = fine(e.note || '');
-  $('perte').hidden = !e.crise;
+  $('surnom').hidden = !e.surnom; $('surnom').textContent = fine(e.surnom || '');
+  $('perte').hidden = !e.crise && !e.regne;
+  if (e.regne) { const b = document.createElement('i'); b.style.setProperty('--p', `${e.part}%`); $('perte').replaceChildren(b, `${e.regne} de règne${e.encours ? ', en cours' : ''}`); }
   if (e.crise) { const b = document.createElement('i'); b.style.setProperty('--p', `${e.perte}%`); $('perte').replaceChildren(b, fine(`${e.pertePrefixe || 'Environ'} ${e.perte} % des espèces perdues`)); }
   $('naissance').hidden = !e.naissance;
   if (e.naissance) { const [n, ...c] = e.naissance, b = document.createElement('i'); b.style.background = `linear-gradient(90deg, ${c[0]} 33.3%, ${c[1]} 33.3% 66.6%, ${c[2]} 66.6%)`; $('naissance').replaceChildren(b, n); }
   const a = $('source').firstElementChild; a.href = e.source[1]; a.textContent = fine(`Source : ${e.source[0]}`);
-  $('scene').setAttribute('aria-label', `Scène 3D : ${e.titre}`);
+  const c = $('credit').firstElementChild; $('credit').hidden = !e.credit; if (e.credit) { c.href = e.credit[1]; c.textContent = fine(`Portrait : ${e.credit[0]}`); }
+  $('scene').setAttribute('aria-label', `${e.regne ? 'Portrait' : 'Scène 3D'} : ${e.titre}`);
   $('recit').scrollTop = 0;
 }
 
@@ -168,6 +173,11 @@ function reperes(i) {
   document.querySelectorAll('#crans i').forEach((x, k) => x.classList.toggle('fait', k <= i));
   document.querySelectorAll('#chapitres button').forEach((b) => (b.dataset.c === chapitreDe(i) ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
   document.querySelectorAll('#liste-corps button').forEach((b) => (+b.dataset.i === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+  if (e.regne) {
+    // Pour un règne, la barre montre sa place et sa durée entre le premier souverain et aujourd'hui.
+    const a = 1 - e.t / DEBUT; $('aiguille').style.transform = `translateX(${a * 100}%) scaleX(${Math.max(0.006, 1 - e.fin / DEBUT - a)})`;
+    const [qui, depuis] = onglet.rang; $('calendrier').textContent = `${i ? `${i + 1}e` : '1er'} ${qui} sur ${ETAPES.length} ${depuis}`; return;
+  }
   $('aiguille').style.transform = `scaleX(${1 - e.t / DEBUT})`;
   $('calendrier').textContent = calendrier(e.t);
 }
@@ -220,18 +230,21 @@ function dresser() {
     const h = document.createElement('h3'); h.textContent = c.nom; $('liste-corps').append(h);
     ETAPES.slice(debuts[k], debuts[k + 1]).forEach((e, j) => {
       const b = document.createElement('button'), t = document.createElement('span'), d = document.createElement('span');
-      b.type = 'button'; b.dataset.i = debuts[k] + j; t.textContent = fine(e.titre); d.textContent = fine(e.date); if (e.crise) b.className = 'crise'; if (e.naissance) b.className = 'naissance';
+      b.type = 'button'; b.dataset.i = debuts[k] + j; t.textContent = fine(e.surnom && e.regne ? `${e.titre}, ${e.surnom}` : e.titre); d.textContent = fine(e.date); if (e.crise) b.className = 'crise'; if (e.naissance) b.className = 'naissance';
       b.append(t, d); b.onclick = () => { $('liste').close(); jouer(false); aller(debuts[k] + j); }; $('liste-corps').append(b);
     });
   });
-  document.querySelectorAll('#onglets button').forEach((b) => (b.dataset.o === onglet.id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  document.querySelectorAll('#onglets button').forEach((b) => (b.dataset.o === (onglet.dans || onglet.id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  document.body.classList.toggle('royaute', !!onglet.rang);
+  const V = famille(onglet); $('volets').hidden = V.length < 2; volets.set(V[0], onglet);
+  $('volets').replaceChildren(...(V.length < 2 ? [] : V.map((o) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.volet; if (o === onglet) b.setAttribute('aria-current', 'true'); b.onclick = () => ouvrir(o); return b; })));
 }
 
 function ouvrir(o, i = places.get(o) ?? 0) {
   if (o === onglet) return aller(i);
   jouer(false); choisir(o); dresser(); demande = -1; aller(i);
 }
-$('onglets').append(...ONGLETS.map((o) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.o = o.id; b.textContent = o.nom; b.onclick = () => ouvrir(o); return b; }));
+$('onglets').append(...ONGLETS.filter((o) => !o.dans).map((o) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.o = o.id; b.textContent = o.nom; b.onclick = () => ouvrir(volets.get(o) || o); return b; }));
 
 /* ---------- Gestes ---------- */
 

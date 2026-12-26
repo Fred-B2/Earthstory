@@ -57,6 +57,14 @@ header { display: flex; flex-wrap: wrap; align-items: center; padding: 6px calc(
 #onglets { order: 1; flex: 1 0 100%; display: flex; justify-content: space-between; gap: 2px; margin: 0 8px 0 -10px; }
 #onglets button { min-height: 40px; padding: 0 12px; font-size: 15.5px; flex: 0 1 auto; white-space: nowrap; }
 #onglets button[aria-current] { background: var(--encre); color: var(--bas); }
+#volets { order: 2; display: flex; width: fit-content; margin: 6px auto -44px; padding: 3px; border-radius: 99px; background: var(--doux); position: relative; z-index: 2; }
+#volets[hidden] { display: none; }
+.royaute #volets { margin-bottom: 0; }
+.royaute #recit { text-wrap: pretty; }
+.royaute #source, .royaute #credit { display: inline-block; margin-right: 7px; font-size: 12px; }
+#credit[hidden] { display: none; }
+#volets button { min-height: 32px; padding: 0 14px; font-size: 14.5px; }
+#volets button[aria-current] { background: var(--encre); color: var(--bas); }
 h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: auto; }
 
 #scene { position: relative; touch-action: none; cursor: grab; min-height: 170px; }
@@ -76,13 +84,15 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: au
 #naissance { display: flex; align-items: center; gap: 8px; width: fit-content; margin: 5px 0 5px; padding: 5px 12px 5px 8px; border-radius: 99px; background: var(--encre); color: var(--bas); font-size: 15px; font-weight: 700; line-height: 1.2; }
 #naissance[hidden] { display: none; }
 #naissance i { width: 24px; height: 16px; border-radius: 3px; flex: none; }
+#surnom { font-size: clamp(18px, 5vw, 24px); font-weight: 500; line-height: 1.15; margin: -5px 0 9px; }
+#surnom[hidden] { display: none; }
 #perte { font-weight: 700; margin-bottom: 7px; display: flex; align-items: center; gap: 10px; }
 #perte i { flex: 0 1 92px; min-width: 40px; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--encre) var(--p), var(--doux) var(--p)); }
 #texte { max-width: 60ch; }
 #note { max-width: 60ch; font-size: 14px; margin-top: 7px; opacity: .84; }
 #note:empty { display: none; }
-#source { font-size: 13px; margin-top: 3px; }
-#source a { color: inherit; opacity: .84; text-underline-offset: 3px; display: inline-block; padding: 5px 0; }
+#source, #credit { font-size: 13px; margin-top: 3px; }
+#source a, #credit a { color: inherit; opacity: .84; text-underline-offset: 3px; display: inline-block; padding: 5px 0; }
 
 #frise { padding: 0 var(--marge); }
 #chapitres { display: flex; justify-content: space-between; margin: 0 -10px; }
