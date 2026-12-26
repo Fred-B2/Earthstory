@@ -49,12 +49,12 @@ S.carnac = () => {
   const b = bati(), y = s.h(0.3, 1.2);
   figurine(b, { p: [0.12, y, 1.25], ry: 0.4, h: 0.5, habit: '#b5603c', bas: '#7a5434', bras: 'avant', coiffeC: '#3a2418' }); figurine(b, { p: [0.5, y, 1.38], ry: 2.4, h: 0.47, habit: '#d8b070', robe: true, bas: '#b88a4c', coiffeC: '#5a341c' }); G.add(b.fini());
   const e = herbe(s, 460, ['#94a850', '#b0b060', '#7a9444'], [0.2, 2.42], 0.15), a = arbreRond(1.5, ['#4f7a3c', '#648c46']), a2 = arbreRond(1.2, ['#5a8440', '#6f984c']); a.position.set(-2.0, s.h(-2, -0.9), -0.95); a2.position.set(1.95, s.h(1.95, -0.95), -1.0); G.add(e, a, a2);
-  const n = [[-0.8, 1.35, -1.4], [1.2, 1.55, -0.8]].map(([x, yy, z]) => { const q = maille(sculpter([ell([0, 0, 0], [0.35, 0.13, 0.18], '#fff'), ell([0.22, 0.08, 0], [0.2, 0.14, 0.15], '#fff'), ell([-0.2, 0.05, 0.04], [0.2, 0.11, 0.14], '#fff')], { n: 50 }), mat('#ffffff', { roughness: 1 }), { p: [x, yy, z], ombre: false }); G.add(q); return q; });
+  const n = [[-0.8, 1.35, -1.4], [1.2, 1.55, -0.8]].map(([x, yy, z]) => { const q = groupe(bouffees(9, mat('#ffffff', { roughness: 1 }), (o, k, i) => { o.position.set((i - 4) * 0.075, 0.05 * Math.sin(i * 2.3), 0.05 * Math.cos(i * 3.1)); o.scale.setScalar(0.09 + 0.09 * Math.sin((i + 0.7) / 9.4 * Math.PI)); }, { vit: 0 })); q.position.set(x, yy, z); G.add(q); return q; });
   return { g: G, R: 2.55, cy: -0.4, tangage: 0.3, lacet: 0.25, jour: { ...JOUR, c: '#ffe6b8', pos: [-5, 2.6, 2.5], a: 1.4 }, maj: (t) => { e.userData.maj(t); n.forEach((q, i) => { q.position.x = [-0.8, 1.2][i] + 0.35 * Math.sin(t * 0.12 + i); }); } };
 };
 
 S.alesia = () => {
-  const s = socle({ dessus: '#8a9a4c', dessus2: '#a8a05c', flanc: '#6e5238', relief: 0.07 }), G = groupe(s), b = bati(), h = (x, z) => s.h(x, z), y0 = -1.12;
+  const s = socle({ dessus: '#8a9a4c', dessus2: '#a8a05c', flanc: '#6e5238', relief: 0.07 }), G = groupe(s), b = bati({ toit: 'chaume' }), h = (x, z) => s.h(x, z), y0 = -1.12;
   // L'oppidum
   G.add(maille(new THREE.CylinderGeometry(0.95, 1.4, 0.72, 48, 4), mat('#7f9446', { roughness: 1 }), { p: [0, y0 + 0.34, -0.35], s: [1.05, 1, 0.8] })); const yt = y0 + 0.7;
   for (let i = 0; i < 46; i++) { const a = i / 46 * TAU; b.boite([0.11, 0.17, 0.07], [Math.cos(a) * 0.96, yt - 0.02, Math.sin(a) * 0.74 - 0.35], i % 2 ? '#8f8470' : '#7a5a3a', [0, -a + Math.PI / 2, 0]); }
@@ -71,13 +71,13 @@ S.alesia = () => {
 };
 
 S.pontDuGard = () => {
-  const s = socle({ dessus: '#c4b07c', dessus2: '#93a058', flanc: '#8a6a48', relief: 0.1, creux: 0.2 }), G = groupe(s), b = bati(), c = '#e0b970', y0 = -1.28, D = 0.36;
+  const s = socle({ dessus: '#c4b07c', dessus2: '#93a058', flanc: '#8a6a48', relief: 0.1, creux: 0.2 }), G = groupe(s), b = bati({ mur: 'pierre' }), c = '#e0b970', y0 = -1.28, D = 0.36;
   const arcs = (n, L, y, h, l, d, ph, pc) => b.mur(L, h, d, [0, y, -0.1], c, Array.from({ length: n }, (_, i) => [(i + 0.5) / n * L - L / 2, ph < 0 ? 0.001 : 0.02, L / n * pc, h * 0.88 - (ph < 0 ? 0 : 0.02)]));
   arcs(5, 3.1, y0, 0.82, 0, 0.42, -1, 0.8); b.boite([3.2, 0.05, 0.48], [0, y0 + 0.82, -0.1], '#ecca88'); arcs(8, 4.3, y0 + 0.87, 0.78, 0, 0.3, 1, 0.74); b.boite([4.35, 0.045, 0.36], [0, y0 + 1.65, -0.1], '#ecca88'); arcs(24, 4.5, y0 + 1.69, 0.3, 0, 0.2, 1, 0.66); b.boite([4.55, 0.12, 0.24], [0, y0 + 1.99, -0.1], '#ecca88');
   [[-2.0, 1], [2.0, -1]].forEach(([x, k]) => { b.geo(caillou(0.75, 3, 0.35), '#c9b48a', [x + k * -0.1, y0 + 0.2, -0.15], [0, x, 0], [0.75, 0.95, 1.15]); });
   G.add(b.fini({ roughness: 1 }));
   const w = maille(new THREE.PlaneGeometry(1.35, 4.5, 1, 1).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#3f9a98', roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.85 }), { p: [0.05, -1.17, 0], ombre: false }); G.add(w);
-  const k = bati(); [[-1.4, 1.3, 1], [1.45, 1.15, 0.9], [-1.75, 0.75, 0.75], [1.8, 0.6, 0.8], [-1.0, 1.85, 0.6]].forEach(([x, z, q]) => { const y = s.h(x, z); k.cyl(0.05 * q, 0.035 * q, 0.42 * q, [x, y, z], '#7a6248', { n: 8 }); for (let i = 0; i < 6; i++) k.boule(0.22 * q, [x + Math.cos(i * 2.4) * 0.17 * q, y + 0.52 * q + 0.07 * Math.sin(i * 1.7), z + Math.sin(i * 2.4) * 0.17 * q], ['#8a9c68', '#a0ae7a', '#7a8c5a'][i % 3], [1, 0.75, 1], 10); });
+  const k = bati(); [[-1.4, 1.3, 1], [1.45, 1.15, 0.9], [-1.75, 0.75, 0.75], [1.8, 0.6, 0.8], [-1.0, 1.85, 0.6]].forEach(([x, z, q]) => { const y = s.h(x, z); k.cyl(0.05 * q, 0.035 * q, 0.42 * q, [x, y, z], '#7a6248', { n: 8 }); for (let i = 0; i < 6; i++) k.houppe(0.22 * q, [x + Math.cos(i * 2.4) * 0.17 * q, y + 0.52 * q + 0.07 * Math.sin(i * 1.7), z + Math.sin(i * 2.4) * 0.17 * q], ['#8a9c68', '#a0ae7a', '#7a8c5a'][i % 3], [1, 0.75, 1], 70); });
   figurine(k, { p: [1.0, s.h(1.0, 1.55), 1.55], ry: 1.9, h: 0.36, habit: '#f4ead6', robe: true, bas: '#f4ead6', coiffeC: '#4a2c1a' }); figurine(k, { p: [1.25, s.h(1.25, 1.75), 1.75], ry: 1.6, h: 0.36, habit: '#c9803c', robe: true, bas: '#b56a2c', coiffeC: '#2a1a12' }); G.add(k.fini());
   const e = herbe(s, 220, ['#b0a862', '#94a052', '#c4b878'], [1.0, 2.42], 0.13), f = points(90, () => ({ p: [alea(-0.55, 0.65), -1.14, alea(-2, 2)], c: '#ffffff', s: alea(0.2, 0.6) }), 'p.z = mod(p.z + uT*.35 + 2., 4.) - 2.; al = .5 + .5*sin(uT*4.+aG*50.);'); G.add(e, f);
   return { g: G, R: 2.35, cy: -0.1, tangage: 0.14, lacet: 0.4, jour: { ...JOUR, f: 3.8, c: '#fff0cc' }, maj: tout(e, f) };
@@ -86,7 +86,7 @@ S.pontDuGard = () => {
 /* ---------- Royaume ---------- */
 
 S.charlemagne = () => {
-  const s = socle({ dessus: '#93a068', dessus2: '#a8a070', flanc: '#6a5440', relief: 0.05 }), G = groupe(s), b = bati(), y = -1.1, c = '#dcc8a4', t = '#5f6e72', v = '#3a4246';
+  const s = socle({ dessus: '#93a068', dessus2: '#a8a070', flanc: '#6a5440', relief: 0.05 }), G = groupe(s), b = bati({ mur: 'pierre' }), y = -1.1, c = '#dcc8a4', t = '#5f6e72', v = '#3a4246';
   b.dans([0, y, -0.55], 0, 1.12, () => {
     b.cyl(0.98, 0.98, 0.95, [0, 0, 0], c, { n: 16, a: Math.PI / 16 }).cyl(1.02, 0.6, 0.3, [0, 0.95, 0], t, { n: 16, a: Math.PI / 16 }).cyl(0.6, 0.6, 0.7, [0, 1.1, 0], c, { n: 8, a: Math.PI / 8 }); b.cyl(0.66, 0.66, 0.05, [0, 1.78, 0], '#ecdcb8', { n: 8, a: Math.PI / 8 }).cone(0.68, 0.62, [0, 1.82, 0], t, { n: 8, a: Math.PI / 8 }).boule(0.06, [0, 2.46, 0], '#e8b83c').boite([0.03, 0.24, 0.03], [0, 2.48, 0], '#e8b83c').boite([0.15, 0.03, 0.03], [0, 2.6, 0], '#e8b83c');
     for (let i = 0; i < 8; i++) b.dans([0, 1.28, 0], i * Math.PI / 4, 1, () => b.vitre(0, 0, 0.2, 0.42, 'plein', 0.55, '#ecdcb8').vitre(0, 0.02, 0.14, 0.36, 'plein', 0.565, v));
@@ -127,7 +127,7 @@ function notreDame(b, { chantier = false, vitre = '#39434c' } = {}) {
   return b;
 }
 S.cathedrale = () => {
-  const s = socle({ dessus: '#c0ab84', dessus2: '#a8a070', flanc: '#6a5440', relief: 0.05 }), G = groupe(s), b = bati(), h = (x, z) => s.h(x, z), y = -1.1, bo = '#a87a48';
+  const s = socle({ dessus: '#c0ab84', dessus2: '#a8a070', flanc: '#6a5440', relief: 0.05 }), G = groupe(s), b = bati({ mur: 'pierre' }), h = (x, z) => s.h(x, z), y = -1.1, bo = '#a87a48';
   b.dans([-0.15, y, -0.3], 0.35, 1.18, () => {
     notreDame(b, { chantier: true });
     // Échafaudage
@@ -145,7 +145,7 @@ S.cathedrale = () => {
 };
 
 S.jeanne = () => {
-  const s = socle({ dessus: '#7f9a48', dessus2: '#98a454', flanc: '#6e5238', relief: 0.09 }), G = groupe(s), b = bati(), h = (x, z) => s.h(x, z), y = -1.12, c = '#c9b894';
+  const s = socle({ dessus: '#7f9a48', dessus2: '#98a454', flanc: '#6e5238', relief: 0.09 }), G = groupe(s), b = bati({ mur: 'pierre' }), h = (x, z) => s.h(x, z), y = -1.12, c = '#c9b894';
   // Remparts d'Orléans
   b.boite([3.1, 0.62, 0.22], [0, y, -1.4], c).creneaux(3.1, 0.22, [0, y + 0.62, -1.4], c, 0.07, 0.17); [-1.55, -0.55, 0.55, 1.55].forEach((x, i) => { b.cyl(0.29, 0.29, 0.92, [x, y, -1.35], c, { n: 22 }).cyl(0.33, 0.33, 0.07, [x, y + 0.92, -1.35], '#dccca8', { n: 22 }).couronne(0.29, [x, y + 0.99, -1.35], '#dccca8', 11, 0.06); if (i % 3 === 0) b.cone(0.31, 0.5, [x, y + 0.99, -1.35], '#5a6878', { n: 22 }); b.boite([0.04, 0.17, 0.03], [x, y + 0.5, -1.06], '#3a3a3a'); });
   b.boite([0.52, 0.8, 0.3], [0, y, -1.38], '#d3c39c').vitre(0, y, 0.32, 0.52, 'ogive', -1.225, '#5a3a24'); for (let i = 0; i < 4; i++) b.barre([-0.12 + i * 0.08, y, -1.2], [-0.12 + i * 0.08, y + 0.46, -1.2], 0.008, '#2a2420', 4);
@@ -162,7 +162,7 @@ S.jeanne = () => {
 };
 
 S.chambord = () => {
-  const s = socle({ dessus: '#86a050', dessus2: '#98ac58', flanc: '#6e5238', relief: 0.03 }), G = groupe(s), b = bati(), y = -1.08, c = '#efe6d2', c2 = '#faf4e6', t = '#56646f', v = '#434e58';
+  const s = socle({ dessus: '#86a050', dessus2: '#98ac58', flanc: '#6e5238', relief: 0.03 }), G = groupe(s), b = bati({ mur: 'pierre' }), y = -1.08, c = '#efe6d2', c2 = '#faf4e6', t = '#56646f', v = '#434e58';
   const w = maille(new THREE.RingGeometry(1.72, 2.12, 80).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#5f9aa8', roughness: 0.08, clearcoat: 1 }), { p: [0, y + 0.03, 0], ombre: false }); G.add(w);
   const tour = (x, z, r, h, cone = 0.62) => { b.cyl(r, r, h, [x, y, z], c, { n: 24 }); [0.33, 0.66, 1].forEach((k) => b.cyl(r + 0.02, r + 0.02, 0.028, [x, y + h * k - 0.02, z], c2, { n: 24 })); for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) b.dans([x, y + h * (0.08 + j * 0.33), z], i * TAU / 10, 1, () => b.vitre(0, 0, r * 0.26, h * 0.18, 'droit', r - 0.006, v)); b.cyl(r * 0.8, r * 0.8, 0.1, [x, y + h, z], c, { n: 20 }).cone(r * 0.98, cone, [x, y + h + 0.1, z], t, { n: 24 }).cyl(r * 0.13, r * 0.13, 0.12, [x, y + h + cone + 0.03, z], c2, { n: 8 }).cone(r * 0.17, 0.14, [x, y + h + cone + 0.15, z], t, { n: 8 }); };
   // Façade basse et ailes
@@ -182,7 +182,7 @@ S.chambord = () => {
 };
 
 S.versailles = () => {
-  const s = socle({ dessus: '#d8c79c', dessus2: '#cdbb8e', flanc: '#7a6248', relief: 0.02 }), G = groupe(s), b = bati(), y = -1.08, c = '#eadbb4', v = '#46525c', or = '#e8b83c';
+  const s = socle({ dessus: '#d8c79c', dessus2: '#cdbb8e', flanc: '#7a6248', relief: 0.02 }), G = groupe(s), b = bati({ mur: 'pierre' }), y = -1.08, c = '#eadbb4', v = '#46525c', or = '#e8b83c';
   // Façade sur jardin
   const L = 3.5; b.boite([L, 0.26, 0.4], [0, y, -1.35], '#d8c69c').boite([L, 0.42, 0.38], [0, y + 0.26, -1.35], c).boite([L, 0.15, 0.36], [0, y + 0.68, -1.35], c).boite([1.35, 0.85, 0.5], [0, y, -1.3], c); [0.25, 0.67, 0.83].forEach((q) => b.boite([L + 0.02, 0.022, 0.43], [0, y + q, -1.35], '#f8eed2').boite([1.38, 0.022, 0.53], [0, y + q, -1.3], '#f8eed2'));
   for (let i = 0; i < 27; i++) { const x = -1.65 + i * 0.127, z = Math.abs(x) < 0.67 ? -1.05 : -1.16; b.vitre(x, y + 0.03, 0.065, 0.19, 'plein', z, v).vitre(x, y + 0.31, 0.068, 0.31, 'plein', z, v).vitre(x, y + 0.72, 0.05, 0.08, 'droit', z, v); if (Math.abs(x) < 0.7) b.barre([x + 0.063, y + 0.27, z + 0.02], [x + 0.063, y + 0.66, z + 0.02], 0.013, '#f8eed2', 7); if (i % 2) b.cyl(0.02, 0.014, 0.08, [x, y + 0.85, z - 0.03], '#f8eed2', { n: 7 }).boule(0.018, [x, y + 0.94, z - 0.03], or, undefined, 7); }
@@ -202,7 +202,7 @@ S.versailles = () => {
 /* ---------- Révolutions ---------- */
 
 S.bastille = () => {
-  const s = socle({ dessus: '#b0a084', dessus2: '#9c8c72', flanc: '#6a5642', relief: 0.04 }), G = groupe(s), b = bati(), h = (x, z) => s.h(x, z), y = -1.1, c = '#a89a84', c2 = '#bcae96';
+  const s = socle({ dessus: '#b0a084', dessus2: '#9c8c72', flanc: '#6a5642', relief: 0.04 }), G = groupe(s), b = bati({ mur: 'pierre' }), h = (x, z) => s.h(x, z), y = -1.1, c = '#a89a84', c2 = '#bcae96';
   const X = [-1.2, -0.42, 0.42, 1.2], H = 1.25; b.boite([2.4, H - 0.05, 0.95], [0, y, -0.75], c); X.forEach((x) => [-0.32, -1.2].forEach((z) => { b.cyl(0.33, 0.3, H, [x, y, z], c, { n: 24 }).cyl(0.35, 0.35, 0.08, [x, y + H, z], c2, { n: 24 }).couronne(0.31, [x, y + H + 0.08, z], c2, 12, 0.06); [0.35, 0.7, 1.0].forEach((q) => b.boite([0.045, 0.14, 0.03], [x, y + q, z + 0.315], '#2c2824')); }));
   b.creneaux(2.4, 0.95, [0, y + H - 0.05, -0.75], c2, 0.07, 0.17); b.boite([0.4, 0.55, 0.12], [0, y, -0.24], c2).vitre(0, y, 0.27, 0.45, 'plein', -0.175, '#3a2a1e').boite([0.28, 0.035, 0.62], [0, y + 0.02, 0.13], '#7a5634'); [-0.13, 0.13].forEach((x) => b.barre([x, y + 0.45, -0.16], [x, y + 0.05, 0.42], 0.007, '#2a2420', 4));
   canon(b, [-0.55, h(-0.55, 1.05), 1.05], Math.PI / 2 + 0.15, 0.95); canon(b, [0.75, h(0.75, 1.15), 1.12], Math.PI / 2 - 0.2, 0.95);
@@ -214,7 +214,7 @@ S.bastille = () => {
 };
 
 S.arc = () => {
-  const s = socle({ dessus: '#c4b89c', dessus2: '#b8ab8e', flanc: '#6e5c48', relief: 0.02 }), G = groupe(s), b = bati(), y = -1.08, c = '#e6d8b8', c2 = '#f4ead0', o = '#8a7c62';
+  const s = socle({ dessus: '#c4b89c', dessus2: '#b8ab8e', flanc: '#6e5c48', relief: 0.02 }), G = groupe(s), b = bati({ mur: 'pierre' }), y = -1.08, c = '#e6d8b8', c2 = '#f4ead0', o = '#8a7c62';
   b.geo(new THREE.CylinderGeometry(1.75, 1.75, 0.03, 60), '#d8ccb0', [0, y + 0.005, 0]); for (let i = 0; i < 12; i++) b.geo(new THREE.BoxGeometry(0.42, 0.012, 1.0), '#a8a08e', [Math.sin(i / 12 * TAU) * 1.95, y + 0.012, Math.cos(i / 12 * TAU) * 1.95], [0, i / 12 * TAU, 0]);
   b.dans([0, y + 0.02, 0], 0, 1.02, () => {
     const W = 2.0, D = 0.98, H = 1.72; b.mur(W, H, D * 0.36, [0, 0, D * 0.32], c, [[0, 0.001, 0.66, 1.3]]).mur(W, H, D * 0.36, [0, 0, -D * 0.32], c, [[0, 0.001, 0.66, 1.3]]); [-1, 1].forEach((k) => b.mur(D, H, 0.12, [k * (W / 2 - 0.05), 0, 0], c, [[0, 0.001, 0.38, 0.86]], [0, Math.PI / 2, 0]).mur(D * 0.32, H, 0.1, [k * 0.38, 0, 0], c, [[0, 0.001, 0.3, 0.86]], [0, Math.PI / 2, 0])); b.boite([W, 0.4, D * 0.4], [0, H - 0.4, 0], c);
@@ -273,7 +273,7 @@ S.eiffel = () => {
 /* ---------- Depuis 1914 ---------- */
 
 S.verdun = () => {
-  const s = socle({ dessus: '#7f9850', dessus2: '#8fa45a', flanc: '#5a4a3a', relief: 0.05 }), G = groupe(s), b = bati(), h = (x, z) => s.h(x, z), y = -1.08, c = '#d8d0be', v = '#3f4648';
+  const s = socle({ dessus: '#7f9850', dessus2: '#8fa45a', flanc: '#5a4a3a', relief: 0.05 }), G = groupe(s), b = bati({ mur: 'pierre' }), h = (x, z) => s.h(x, z), y = -1.08, c = '#d8d0be', v = '#3f4648';
   // Ossuaire de Douaumont
   b.dans([0, y, -1.15], 0, 1, () => { b.boite([3.2, 0.3, 0.42], [0, 0, 0], c).geo(new THREE.CylinderGeometry(0.21, 0.21, 3.2, 24, 1, false, 0, Math.PI), c, [0, 0.3, 0], [0, Math.PI / 2, Math.PI / 2]); [-1.6, 1.6].forEach((x) => b.boule(0.21, [x, 0.3, 0], c, undefined, 18).cyl(0.21, 0.21, 0.3, [x, 0, 0], c, { n: 22 })); for (let i = 0; i < 18; i++) { const x = -1.5 + i * 0.176; if (Math.abs(x) > 0.25) b.vitre(x, 0.08, 0.085, 0.24, 'plein', 0.205, v); }
     b.boite([0.52, 0.62, 0.55], [0, 0, 0.02], c).vitre(0, 0, 0.2, 0.36, 'plein', 0.296, '#4a3a2c').cyl(0.23, 0.2, 0.75, [0, 0.55, 0], c, { n: 8, a: Math.PI / 8 }).cyl(0.2, 0.17, 0.45, [0, 1.3, 0], c, { n: 8, a: Math.PI / 8 }).cone(0.18, 0.42, [0, 1.75, 0], '#c4bcaa', { n: 8, a: Math.PI / 8 }); for (let f = 0; f < 4; f++) b.dans([0, 0, 0], f * Math.PI / 2, 1, () => b.boite([0.05, 0.62, 0.02], [0, 0.72, 0.205], '#f4eedf').boite([0.19, 0.05, 0.02], [0, 1.12, 0.205], '#f4eedf').vitre(0, 1.36, 0.1, 0.28, 'plein', 0.17, '#f8e8b0')); });
@@ -326,7 +326,7 @@ S.tgv = () => {
 };
 
 S.notreDame = () => {
-  const s = socle({ dessus: '#8f8a80', dessus2: '#7f7a72', flanc: '#4a4440', relief: 0.02 }), G = groupe(s), b = bati(), y = -1.06;
+  const s = socle({ dessus: '#8f8a80', dessus2: '#7f7a72', flanc: '#4a4440', relief: 0.02 }), G = groupe(s), b = bati({ mur: 'pierre' }), y = -1.06;
   b.dans([0, y, -0.1], 0.0, 1.18, () => notreDame(b, { vitre: '#ffc861' })); for (let i = 0; i < 30; i++) { const a = alea(0.35, 2.8), r = alea(1.75, 2.25), x = Math.cos(a) * r, z = Math.sin(a) * r; figurine(b, { p: [x, y - 0.02, z], ry: a + Math.PI, h: 0.26, habit: ['#27408f', '#a8322c', '#3a5a4a', '#5a4a6a', '#c9a45a'][i % 5], bas: ['#2c2c34', '#4a4038'][i % 2], coiffeC: ['#3a2618', '#8a5a2c', '#1c1614'][i % 3], bras: i % 5 === 0 ? 'leve' : 'long' }); }
   [[-1.85, -0.3], [-1.75, -1.1], [1.85, -0.3], [1.75, -1.1]].forEach(([x, z]) => { b.cyl(0.03, 0.025, 0.28, [x, y, z], '#4a3a2c', { n: 7 }); buisson(b, x, y + 0.16, z, 0.22, '#3f6a4a'); }); G.add(b.fini({ roughness: 0.85 }));
   // La lumière chaude des projecteurs sur la pierre

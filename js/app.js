@@ -1,6 +1,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import ONGLETS from './onglets.js';
 import { points } from './kit.js';
+import { TEMPS, SOLEIL } from './matiere.js';
+import { developper, cielAutour } from './image.js';
+import { garnir } from './sol.js';
 import SCENES, { construire } from './scenes.js';
 import './globe.js';
 import './belgique.js';
@@ -23,10 +26,10 @@ const borner = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- Moteur 3D ---------- */
 
-let rendu = null;
+let rendu = null, labo = null, ciel = null;
 const monde = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.5, 160);
 const soleil = new THREE.DirectionalLight('#fff', 3), ambiance = new THREE.HemisphereLight('#fff', '#444', 1.4), contre = new THREE.DirectionalLight('#fff', 0.7);
-soleil.castShadow = true; soleil.shadow.mapSize.set(1024, 1024); soleil.shadow.bias = -0.0006; soleil.shadow.normalBias = 0.03; soleil.shadow.radius = 5;
+soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -0.0005; soleil.shadow.normalBias = 0.018; soleil.shadow.radius = 3.5;
 Object.assign(soleil.shadow.camera, { left: -3.6, right: 3.6, top: 3.9, bottom: -3.2, near: 0.5, far: 20 });
 monde.add(soleil, soleil.target, ambiance, contre);
 
@@ -39,6 +42,7 @@ function demarrer3D() {
   } catch { document.body.classList.add('sans3d'); $('toile').hidden = true; return; }
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFShadowMap;
   rendu.toneMapping = THREE.NeutralToneMapping; rendu.toneMappingExposure = 1.0;
+  labo = developper(rendu); ciel = cielAutour(rendu);
 }
 
 const garde = new Map(); // scènes déjà construites, les plus récentes en dernier
@@ -46,8 +50,8 @@ function obtenir(i) {
   const n = ETAPES[i].scene;
   let s = garde.get(n);
   if (s) { garde.delete(n); garde.set(n, s); return s; }
-  s = construire(n, i); garde.set(n, s);
-  if (garde.size > 6) {
+  s = construire(n, i); garnir(rendu, s.g); garde.set(n, s);
+  if (garde.size > 5) {
     const vieux = [...garde.keys()].find((k) => k !== n && garde.get(k) !== active);
     garde.get(vieux).g.traverse((o) => { o.geometry?.dispose(); o.dispose?.(); [o.material].flat().forEach((m) => { if (m) { m.map?.dispose(); m.uniforms?.uM?.value?.dispose(); m.dispose(); } }); });
     garde.delete(vieux);
@@ -70,20 +74,30 @@ function cadrer(net) {
   cam.position.set(Math.sin(vue.lacet) * ct * d, cy + Math.sin(vue.tangage) * d, Math.cos(vue.lacet) * ct * d); cam.lookAt(0, cy, 0);
 }
 
+// Si l'appareil peine à suivre, on allège l'image par paliers : finesse d'abord, effets ensuite.
+const PALIERS = [[2, true], [1.5, true], [1.5, false], [1, false]];
+let palier = 0, mesures = [];
+function surveiller(ms) {
+  if (ms > 250 || vue.entree > 0.02 || palier === PALIERS.length - 1) { mesures = []; return; }
+  if (mesures.push(ms) < 50) return;
+  const m = mesures.sort((a, b) => a - b)[25]; mesures = [];
+  if (m > 27) { palier++; if (!PALIERS[palier][1]) labo.actif = false; taille(); }
+}
+
 function taille() {
   if (!rendu) return;
-  const pr = Math.min(devicePixelRatio || 1, 2);
+  const pr = Math.min(devicePixelRatio || 1, PALIERS[palier][0]);
   rendu.setPixelRatio(pr); rendu.setSize(innerWidth, innerHeight, false);
   points.px.value = innerHeight * pr * 0.062; sale = true; cadrer(true);
 }
 
 function image(ms) {
   requestAnimationFrame(image);
-  const dt = Math.min(0.05, (ms - avantT) / 1000 || 0); avantT = ms;
+  const ecoule = ms - avantT, dt = Math.min(0.05, ecoule / 1000 || 0); avantT = ms;
   if (!rendu || !active || document.hidden) return;
   if (calme.matches) { if (!sale) return; sale = false; horloge = active.fixe ?? 2.5; vue.entree = 0; }
   else {
-    horloge += dt; vue.entree *= Math.exp(-dt * 4.5); vue.repos += dt;
+    surveiller(ecoule); horloge += dt; vue.entree *= Math.exp(-dt * 4.5); vue.repos += dt;
     vue.lacet += vue.elan * dt; vue.elan *= Math.exp(-dt * 3);
     if (vue.retour) { const k = Math.exp(-dt * 2.2); vue.lacet = Math.atan2(Math.sin(vue.lacet), Math.cos(vue.lacet)) * k; vue.tangage += ((active.tangage ?? 0.2) - vue.tangage) * (1 - k); }
     if (vue.repos > 2.5 && !active.borne && !active.viser) vue.lacet += dt * 0.07 * borner((vue.repos - 2.5) / 2, 0, 1);
@@ -91,7 +105,7 @@ function image(ms) {
   if (active.borne) vue.lacet = borner(vue.lacet, -active.borne, active.borne);
   dessiner();
 }
-function dessiner() { active.maj?.(horloge); cadrer(calme.matches); rendu.render(monde, cam); }
+function dessiner() { TEMPS.value = horloge; active.maj?.(horloge); cadrer(calme.matches); labo.dessiner(monde, cam); }
 SCENES.signal = () => { sale = true; };
 
 function montrer(i) {
@@ -103,9 +117,10 @@ function montrer(i) {
   const x = fond.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
   g.addColorStop(0, e.ciel[0]); g.addColorStop(0.62, e.ciel[1]); x.fillStyle = g; x.fillRect(0, 0, 4, 256); texFond.needsUpdate = true;
   const j = { c: '#fff6e8', f: 3, ciel: '#ffffff', sol: '#5a5048', a: 1.5, pos: [3, 5, 4], ...active.jour };
-  soleil.color.set(j.c); soleil.intensity = j.f; soleil.position.set(...j.pos).normalize().multiplyScalar(9);
-  ambiance.color.set(j.ciel); ambiance.groundColor.set(j.sol); ambiance.intensity = j.a;
-  contre.color.set(e.ciel[0]); contre.intensity = 1.5; contre.position.set(-j.pos[0], 2, -j.pos[2]);
+  soleil.color.set(j.c); soleil.intensity = j.f * 0.82; soleil.position.set(...j.pos).normalize().multiplyScalar(9);
+  ambiance.color.set(j.ciel); ambiance.groundColor.set(j.sol); ambiance.intensity = j.a * 0.3;
+  SOLEIL.value.set(...j.pos).normalize(); monde.environment = ciel([e.ciel[0], e.ciel[1]], j.sol, j.pos, Math.min(1, j.f / 3)); monde.environmentIntensity = 0.1 + j.a * 0.24;
+  contre.color.set(e.ciel[0]); contre.intensity = 0.9; contre.position.set(-j.pos[0], 2, -j.pos[2]);
   if (suite) { vue.retour = !calme.matches; vue.elan = 0; if (calme.matches) vue.lacet = active.lacet || 0; vue.repos = 0; sale = true; return; }
   Object.assign(vue, { retour: false, lacet: active.lacet || 0, tangage: active.tangage ?? 0.2, zoom: 1, elan: 0, repos: 0, entree: calme.matches ? 0 : 1 });
   horloge = 0; cadrer(true); sale = true;
@@ -254,4 +269,4 @@ choisir(premier); dresser(); aller(depart, { net: true });
 requestAnimationFrame(image);
 
 // Pour les essais : figer une scène à un instant donné.
-window.__essai = { aller, montrer, onglet: (id) => { choisir(ONGLETS.find((o) => o.id === id)); dresser(); return ETAPES.map((e) => e.id); }, figer: (i, t) => { ecrire(i); reperes(i); demande = i; montrer(i); $('voile').classList.add('leve'); $('recit').classList.remove('change'); vue.entree = 0; horloge = t; dessiner(); }, vue, info: () => rendu.info.render };
+window.__essai = { aller, montrer, onglet: (id) => { choisir(ONGLETS.find((o) => o.id === id)); dresser(); return ETAPES.map((e) => e.id); }, figer: (i, t) => { ecrire(i); reperes(i); demande = i; montrer(i); $('voile').classList.add('leve'); $('recit').classList.remove('change'); vue.entree = 0; horloge = t; dessiner(); }, vue, info: () => labo.info || rendu.info.render, labo: () => labo, palier: () => palier };

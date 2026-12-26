@@ -32,6 +32,8 @@ Dans le dépôt : **Settings → Pages → Deploy from a branch**, choisir `main
 | `js/onglets.js` | La liste des onglets |
 | `js/etapes.js`, `js/etapes-*.js` | Les dates, les textes, les couleurs et les sources de chaque onglet |
 | `js/scenes.js`, `js/belgique.js`, `js/france.js` | Les scènes 3D, une fonction par scène |
+| `js/matiere.js` | Le grain des matières : pierre, brique, tuile, bois, feuillage, eau, fumée |
+| `js/image.js`, `js/sol.js` | Les ombres de contact et la lumière du ciel ; l'herbe et le gravier des sols |
 | `js/globe.js`, `js/continents-donnees.js` | Le globe des continents et ses données |
 | `js/batir.js` | Les bâtiments, les figurines, les drapeaux et les chevaux |
 | `js/humains.js` | La silhouette humaine et ses proportions |

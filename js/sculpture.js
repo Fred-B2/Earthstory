@@ -69,7 +69,7 @@ export function sculpter(formes, { n = 88, motif } = {}) {
   }
 
   // Maillage par « surface nets » : un sommet par cellule traversée par la surface.
-  const pos = [], cou = [], idx = [], V = new Int32Array(XY * Z).fill(-1);
+  const pos = [], nor = [], cou = [], idx = [], V = new Int32Array(XY * Z).fill(-1), flou = [];
   const coin = [0, 1, X, X + 1, XY, XY + 1, XY + X, XY + X + 1];
   for (let k = 0; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 0; i < X - 1; i++) {
     const g = i + j * X + k * XY;
@@ -86,6 +86,11 @@ export function sculpter(formes, { n = 88, motif } = {}) {
     V[g] = pos.length / 3;
     const p = [O[0] + (i + sx / nb) * pas, O[1] + (j + sy / nb) * pas, O[2] + (k + sz / nb) * pas];
     pos.push(...p);
+    // Normale : la pente du volume, moyennée autour du sommet, plus douce que celle des facettes.
+    const pente = (e, f) => D[g + e + f] - D[g + e - f];
+    let nx = 0, ny = 0, nz = 0;
+    if (i && j && k) for (let s = 0; s < 8; s++) { const w = (s & 1 ? sx / nb : 1 - sx / nb) * (s >> 1 & 1 ? sy / nb : 1 - sy / nb) * (s >> 2 & 1 ? sz / nb : 1 - sz / nb); nx += w * pente(coin[s], 1); ny += w * pente(coin[s], X); nz += w * pente(coin[s], XY); }
+    const l = Math.hypot(nx, ny, nz); nor.push(nx / l, ny / l, nz / l); if (!(l > 0 && l < 10 * pas)) flou.push(pos.length / 3 - 1);
     let proche = 0;
     for (let s = 1; s < 8; s++) if (Math.abs(D[g + coin[s]]) < Math.abs(D[g + coin[proche]])) proche = s;
     const o = (g + coin[proche]) * 3;
@@ -105,5 +110,7 @@ export function sculpter(formes, { n = 88, motif } = {}) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cou, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
+  const Q = geo.attributes.normal, q = Float32Array.from(nor); for (const i of flou) q.set([Q.getX(i), Q.getY(i), Q.getZ(i)], i * 3);
+  geo.setAttribute('normal', new THREE.BufferAttribute(q, 3));
   return geo;
 }

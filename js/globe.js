@@ -38,7 +38,7 @@ function plaques(D) {
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx);
-  const m = maille(geo, mat('#fff', { vertexColors: true, roughness: 0.75 })); m.frustumCulled = false;
+  const m = maille(geo, mat('#fff', { vertexColors: true, roughness: 0.75, det: [0.5, 2.6, 0.12] })); m.frustumCulled = false;
 
   const Q = lire(D.q, Int16Array), np = D.plaques.length, rot = Array.from({ length: np }, () => new THREE.Quaternion()), q2 = new THREE.Quaternion();
   const lireQ = (e, p, s) => { const k = (e * np + p) * 4; return s.set(Q[k + 1], Q[k + 2], Q[k], Q[k + 3]).normalize(); };

@@ -7,9 +7,11 @@
 //   fixe   : instant montré quand les animations sont désactivées
 import {
   THREE, TAU, lisse, semer, alea, bruit, mat, maille, onduler, creature, tache, socle, semis, caillou,
-  bouffees, points, etoiles, plancton, halo, planete, groupe, tube, feuille, sculpter, cap, ell,
+  bouffees, points, etoiles, plancton, halo, planete, rider, groupe, tube, feuille, sculpter, cap, ell,
 } from './kit.js';
+import { deuxFaces, detailler } from './matiere.js';
 import { hominine } from './humains.js';
+import { bati, feuillage, sapin } from './batir.js';
 
 const S = {};
 export default S;
@@ -242,24 +244,36 @@ S.devonien = () => {
 
 const eau = (y, r = 2.52, c = '#3f8f96', op = 0.72) => {
   const g = new THREE.CircleGeometry(r, 80, 0, TAU); g.rotateX(-Math.PI / 2);
-  return maille(g, new THREE.MeshPhysicalMaterial({ color: c, transparent: true, opacity: op, roughness: 0.08, clearcoat: 1, metalness: 0.1 }), { p: [0, y, 0], ombre: false });
+  return maille(g, rider(new THREE.MeshPhysicalMaterial({ color: c, transparent: true, opacity: op, roughness: 0.12, metalness: 0.1 })), { p: [0, y, 0], ombre: false });
+};
+// Une touffe de cinq brins fins.
+const touffe = (l) => {
+  const P = [], N = [], I = [];
+  for (let k = 0; k < 5; k++) { const g = feuille(1, l * 0.42, 0.15, 2, 4), a = k * 1.3, h = 0.55 + 0.45 * ((k * 0.618 + 0.4) % 1), e = P.length / 3, m = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * 0.12 * k ** 0.5, 0, Math.sin(a) * 0.12 * k ** 0.5), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.16 * k, a * 1.9, 0, 'YXZ')), new THREE.Vector3(1, h, h)); g.applyMatrix4(m); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (const i of g.index.array) I.push(i + e); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
 };
 const herbe = (s, n, c, zone, L = 0.2, l = 0.09) => {
-  const m = mat('#fff', { side: THREE.DoubleSide }), maj = onduler(m, { axe: 'x', selon: 'y', amp: 0.12, freq: 1, vit: 1.7, depuis: 0 });
-  const x = semis(feuille(1, l, 0.15), m, n, (o, i) => { const [a, b] = disque(...zone); o.position.set(a, s.h(a, b) - 0.02, b); o.rotation.set(alea(-0.35, 0.35), alea(0, TAU), 0, 'YXZ'); o.scale.setScalar(L * alea(0.55, 1.3)); return c[i % c.length]; }, { ombre: false });
+  const m = deuxFaces(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.85 })), maj = onduler(m, { axe: 'x', selon: 'y', amp: 0.12, freq: 1, vit: 1.7, depuis: 0 });
+  const x = semis(touffe(l), m, n, (o, i) => { const [a, b] = disque(...zone); o.position.set(a, s.h(a, b) - 0.02, b); o.rotation.set(alea(-0.35, 0.35), alea(0, TAU), 0, 'YXZ'); o.scale.setScalar(L * alea(0.55, 1.3)); return c[i % c.length]; }, { ombre: false });
   x.userData.maj = maj; return x;
 };
 const pierres = (s, n, c, zone, k = [0.05, 0.2]) => semis(caillou(1, 2), mat('#fff', { roughness: 0.95 }), n, (o, i) => { const [a, b] = disque(...zone); o.position.set(a, s.h(a, b), b); o.scale.setScalar(alea(...k)); o.scale.y *= 0.65; o.rotation.y = alea(0, 6); return Array.isArray(c) ? c[i % c.length] : c; });
 const fronde = (n, L, m, inc = 0.9) => { const g = groupe(); for (let i = 0; i < n; i++) { const p = maille(feuille(L, 0.13 * L, 0.55), m, { ombre: true }); p.rotation.set(inc + alea(-0.15, 0.15), i / n * TAU + alea(-0.15, 0.15), 0, 'YXZ'); g.add(p); } return g; };
+// Suite de capsules le long d'une courbe, pour les défenses, les cornes et les branches.
+const arc3 = (pts, r0, r1, c, o = {}, n = 12) => { const k = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))).getPoints(n).map((v) => v.toArray()); return k.slice(1).map((p, i) => cap(k[i], p, r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n, c, { k: 0.004, ...o })); };
+const fonce = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
+const touffu = (arbre, F, c, h, n, t) => { const b = bati(); F.filter((f) => f.p).forEach((f, i) => feuillage(b, f.p, f.r.map((v) => v * 1.12), c[i % c.length], { n, t: h * t })); arbre.add(b.fini({ roughness: 0.75 })); return arbre; };
 const arbreRond = (h, c = ['#5c8a3a', '#73a04a'], tr = '#6a4a30') => {
-  const F = [cap([0, -0.05, 0], [0.05, h * 0.55, 0], 0.09 * h * 0.6, 0.05 * h * 0.6, tr, { k: 0.05 })];
-  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? h * 0.24 : 0; F.push(ell([Math.cos(a) * r + 0.05, h * (0.68 + 0.13 * Math.sin(i * 1.7)), Math.sin(a) * r], [h * 0.2, h * 0.15, h * 0.2], c[i % c.length], { k: 0.06 })); }
-  return creature(F, { n: 70, rug: 0.9, motif: tache(9, 0.5) });
+  const F = arc3([[0, -0.05, 0], [0.03 * h, h * 0.2, 0.015 * h], [-0.01 * h, h * 0.4, 0], [0.02 * h, h * 0.62, 0]], 0.05 * h, 0.028 * h, tr, { k: 0.03 }), T = [];
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; F.push(cap([Math.cos(a) * 0.09 * h, -0.04, Math.sin(a) * 0.09 * h], [0, 0.1 * h, 0], 0.014 * h, 0.035 * h, tr, { k: 0.04 })); }
+  for (let i = 0; i < 17; i++) { const y = 1 - 1.72 * (i + 0.5) / 17, q = Math.sqrt(1 - y * y), a = i * 2.4, p = [Math.cos(a) * q * h * 0.27 + 0.02 * h, h * (0.74 + 0.19 * y), Math.sin(a) * q * h * 0.27], r = h * (0.115 + 0.03 * Math.sin(i * 2.7)); if (y < 0.2 && i % 2) F.push(cap([0, h * 0.42, 0], p, 0.018 * h, 0.01 * h, tr, { k: 0.02 })); T.push(ell(p, [r, r * 0.82, r], c[i % c.length], { k: 0.02 })); }
+  const f = T.map((t) => ell(t.p, t.r.map((v) => v * 0.86), fonce(t.c, 0.5), { k: 0.04 }));
+  return touffu(creature([...F, ...f], { n: 76, rug: 0.95, motif: tache(9, 0.3) }), T, c, h, 80, 0.034);
 };
 const acacia = (h, c = '#7f8f3f') => {
   const F = [cap([0, -0.05, 0], [0.04, h * 0.5, 0], 0.075 * h * 0.6, 0.045 * h * 0.6, '#6b4a30', { k: 0.05 })];
-  for (let i = 0; i < 7; i++) { const a = i * 0.9, r = h * (0.18 + 0.16 * (i % 2)); F.push(cap([0.04, h * 0.48, 0], [Math.cos(a) * r, h * 0.82, Math.sin(a) * r], 0.022 * h, 0.012 * h, '#6b4a30', { k: 0.03 }), ell([Math.cos(a) * r, h * (0.86 + 0.03 * (i % 3)), Math.sin(a) * r], [h * 0.23, h * 0.055, h * 0.23], c, { k: 0.05 })); }
-  return creature(F, { n: 80, rug: 0.95, motif: tache(12, 0.55) });
+  for (let i = 0; i < 7; i++) { const a = i * 0.9, r = h * (0.18 + 0.16 * (i % 2)); F.push(cap([0.04, h * 0.48, 0], [Math.cos(a) * r, h * 0.82, Math.sin(a) * r], 0.022 * h, 0.012 * h, '#6b4a30', { k: 0.03 }), ell([Math.cos(a) * r, h * (0.86 + 0.03 * (i % 3)), Math.sin(a) * r], [h * 0.2, h * 0.045, h * 0.2], fonce(c, 0.6), { k: 0.05 })); }
+  return touffu(creature(F, { n: 80, rug: 0.95, motif: tache(12, 0.3) }), F, [c], h, 130, 0.03);
 };
 
 S.stromatolites = () => {
@@ -375,7 +389,7 @@ S.trias = () => {
   G.add(a, b, riv);
   const jets = bouffees(70, new THREE.MeshStandardMaterial({ color: '#200', emissive: '#ff8a2c', emissiveIntensity: 2 }), (o, k, i) => { const z = -1.5 + 3 * ((i * 0.618) % 1); o.position.set(0.2 * Math.sin(z * 2.1) + Math.sin(i * 5) * 0.3 * k, 0.1 + 4 * k * (1 - k) * (0.5 + 0.5 * Math.sin(i * 1.3) ** 2), z); o.scale.setScalar(0.055 * (1 - k) + 0.008); }, { vit: 0.38 }); G.add(jets); M.push(jets);
   [-1.2, 1.2].forEach((z, i) => { const f = fumee(0.2 * Math.sin(z * 2.1), 0.5, z, 1.6, 0.24, '#6a4a44', 11, 0.5 * (i ? 1 : -1), 0.08); G.add(f); M.push(f); const l = halo('#ff7a2c', 1.7, 0.6); l.position.set(0, 0.35, z); G.add(l); });
-  const con = semis(new THREE.ConeGeometry(0.075, 0.34, 9), mat('#fff'), 60, (o, i) => { const sg = i % 2 ? 1 : -1, z = alea(-1.5, 1.5), x = alea(0.9, 1.75); o.position.set(x, 0.6 + 0.13 * bruit(x * 1.4 * sg + 7, 2, z * 1.4) + 0.32 * Math.max(0, bruit(x * 1.1 * sg + 2, 7, z * 1.1)) * x / 2.3, z); o.scale.setScalar(alea(0.6, 1.2)); return ['#4a6a34', '#5f7f3c', '#3d5a30'][i % 3]; });
+  const con = semis(sapin(bati(), 0, -0.17, 0, 0.36, '#ffffff').fini({ roughness: 0.9 }).geometry, detailler(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 }), [0.3, 3, 0.1], true), 60, (o, i) => { const sg = i % 2 ? 1 : -1, z = alea(-1.5, 1.5), x = alea(0.9, 1.75); o.position.set(x, 0.6 + 0.13 * bruit(x * 1.4 * sg + 7, 2, z * 1.4) + 0.32 * Math.max(0, bruit(x * 1.1 * sg + 2, 7, z * 1.1)) * x / 2.3, z); o.scale.setScalar(alea(0.6, 1.2)); return ['#4a6a34', '#5f7f3c', '#3d5a30'][i % 3]; });
   const ca = new THREE.Matrix4(), ga = groupe(a), gb = groupe(b);
   [ga, gb].forEach((g, n) => { const l = []; for (let i = 0; i < 60; i++) if ((i % 2 ? 1 : 0) === n) { con.getMatrixAt(i, ca); l.push(ca.clone()); } const q = new THREE.InstancedMesh(con.geometry, mat(n ? '#5f7f3c' : '#4a6a34'), l.length); l.forEach((m, i) => { if (!n) m.elements[12] *= -1; q.setMatrixAt(i, m); }); q.castShadow = true; g.add(q); });
   G.add(ga, gb); G.position.y = -0.55;
@@ -536,7 +550,7 @@ S.feu = () => {
   const br = points(90, () => ({ p: [fx + alea(-0.25, 0.25), alea(0, 3.4), fz + alea(-0.25, 0.25)], c: '#ffb050', s: alea(0.3, 0.8) }), 'float k = mod(p.y+uT*.7, 3.4); p.x += sin(k*3.+aG*40.)*.12*k; p.z += cos(k*2.+aG*60.)*.12*k; p.y = k - .9; al = 1.-k/3.4;');
   const li = new THREE.PointLight('#ff9a50', 7.5, 9, 1.4); li.position.set(fx, fy + 0.75, fz); li.castShadow = true; li.shadow.mapSize.set(512, 512); li.shadow.bias = -0.004; li.shadow.radius = 4;
   const ho = halo('#ff8a2c', 2.7, 0.5); ho.position.set(fx, fy + 0.5, fz);
-  const pin = (x, z, h) => { const t = groupe(); for (let i = 0; i < 4; i++) t.add(maille(new THREE.ConeGeometry(h * (0.24 - i * 0.045), h * 0.36, 18), mat('#2c4a3c', { roughness: 1 }), { p: [0, h * (0.32 + i * 0.2), 0] })); t.add(maille(new THREE.CylinderGeometry(h * 0.03, h * 0.045, h * 0.3, 8), bo, { p: [0, h * 0.1, 0] })); t.position.set(x, s.h(x, z), z); G.add(t); };
+  const pin = (x, z, h) => { const b = bati(); sapin(b, 0, 0, 0, h * 1.1, '#2c4a3c'); const t = b.fini(); t.position.set(x, s.h(x, z), z); G.add(t); };
   pin(-1.2, -1.45, 2.5); pin(0.35, -1.75, 3.0); pin(1.6, -1.25, 2.1); pin(-2.05, -0.65, 1.5);
   G.add(fl, br, li, ho, etoiles(420), pierres(s, 12, '#5f5f5a', [1.6, 2.35], [0.06, 0.18]));
   return { g: G, R: 2.35, cy: 0.05, tangage: 0.17, jour: { c: '#8fb0e0', f: 1.1, ciel: '#7a9ac8', sol: '#4a3a30', a: 1.3, pos: [-4, 6, 2] }, maj: (t) => { tout(fl, br, vivant(a), vivant(b))(t); li.intensity = 7.5 + 1.1 * Math.sin(t * 11) + 0.8 * Math.sin(t * 17.3); ho.force.value = 0.5 + 0.06 * Math.sin(t * 13); } };
@@ -616,4 +630,4 @@ S.aujourdhui = () => {
 };
 
 export function construire(nom, i) { semer(i + 1); return S[nom](); }
-export { sph, lueur, disque, tout, eau, herbe, pierres, fronde, arbreRond, fumee, poser, vivant };
+export { arc3, sph, lueur, disque, tout, eau, herbe, pierres, fronde, arbreRond, fumee, poser, vivant };

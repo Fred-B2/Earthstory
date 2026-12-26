@@ -1,8 +1,9 @@
 // Briques communes aux scènes : matières, socles, planètes, particules.
 import * as THREE from '../vendor/three.module.min.js';
 import { sculpter, cap, ell } from './sculpture.js';
+import { detailler, greffer, rider, volute } from './matiere.js';
 
-export { THREE, sculpter, cap, ell };
+export { THREE, sculpter, cap, ell, rider };
 export const TAU = Math.PI * 2;
 export const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -25,7 +26,13 @@ export function bruit(x, y, z = 0) {
   return m(p(0), p(1), w) * 2 - 1;
 }
 
-export const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0, ...o });
+// Matière courante. `det` règle le grain : [relief, finesse, nuances], ou false pour une surface lisse.
+export const mat = (c, { det, ...o } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0, ...o });
+  if (det === false || o.transparent || o.emissive && !det && c === '#000') return m;
+  const f = Math.min(1, Math.max(0.12, (m.roughness - 0.25) * 1.5)) * (m.metalness > 0.3 ? 0.4 : 1);
+  return detailler(m, det || [f * 0.7, 2.6, 0.08 + f * 0.16]);
+};
 export function maille(geo, m, o = {}) {
   const x = new THREE.Mesh(geo, m);
   x.castShadow = o.ombre !== false; x.receiveShadow = o.recoit !== false;
@@ -38,19 +45,18 @@ export function maille(geo, m, o = {}) {
 // Ondulation de nage ou de vent, calculée par la carte graphique.
 export function onduler(m, { axe = 'z', selon = 'x', amp = 0.1, freq = 2, vit = 3, depuis = null } = {}) {
   const u = { value: 0 };
-  m.onBeforeCompile = (s) => {
+  greffer(m, `onde${[axe, selon, amp, freq, vit, depuis]}`, (s) => {
     s.uniforms.uT = u;
     const poids = depuis === null ? '1.0' : `clamp((position.${selon} - ${depuis.toFixed(3)}), 0.0, 3.0)`;
     s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>\ntransformed.${axe} += sin(position.${selon} * ${freq.toFixed(3)} - uT * ${vit.toFixed(3)}) * ${amp.toFixed(3)} * ${poids};`);
-  };
-  m.customProgramCacheKey = () => [axe, selon, amp, freq, vit, depuis].join();
+  });
   return (t) => { u.value = t; };
 }
 
 // Animal sculpté, prêt à poser.
-export function creature(formes, { n, motif, rug = 0.75, onde, ...o } = {}) {
-  const m = mat('#fff', { vertexColors: true, roughness: rug });
+export function creature(formes, { n, motif, rug = 0.75, onde, det = [Math.min(0.6, rug * 0.6), 3.2, 0.14], ...o } = {}) {
+  const m = mat('#fff', { vertexColors: true, roughness: rug, det });
   const x = maille(sculpter(formes, { n, motif }), m, o);
   if (onde) x.userData.maj = onduler(m, onde);
   return x;
@@ -59,26 +65,33 @@ export function creature(formes, { n, motif, rug = 0.75, onde, ...o } = {}) {
 // Tache de peau : assombrit selon un bruit.
 export const tache = (f = 6, a = 0.25) => (c, x, y, z) => { const k = 1 + a * bruit(x * f, y * f, z * f); return c.map((v) => v * k); };
 
+const TOUR = 144;
 // Socle rocheux arrondi. socle.h(x, z) donne la hauteur du sol.
 export function socle({ r = 2.6, dessus = '#8a7a55', dessus2, flanc = '#5a4634', relief = 0.12, freq = 1.3, haut = 0.95, y = -1.1, creux = 0 } = {}) {
   const sol = (x, z) => relief * (bruit(x * freq + 5, 3, z * freq) + 0.4 * bruit(x * freq * 2.7, 9, z * freq * 2.7)) - creux * Math.exp(-(x * x + z * z) / (r * r * 0.3));
   const pts = [];
-  for (let i = 0; i <= 22; i++) pts.push(new THREE.Vector2(r * i / 22 + 1e-4, 0));
-  for (let i = 1; i <= 12; i++) { const k = i / 12; pts.push(new THREE.Vector2(r * (1 - 0.62 * k ** 1.7) * (i === 12 ? 0.01 : 1) + 1e-4, -haut * k - 0.03)); }
-  const g = new THREE.LatheGeometry(pts, 84), P = g.attributes.position, col = [];
+  for (let i = 0; i <= 40; i++) pts.push(new THREE.Vector2(r * i / 40 + 1e-4, 0));
+  for (let i = 1; i <= 30; i++) { const k = i / 30; pts.push(new THREE.Vector2(r * (1 - 0.62 * k ** 1.7) * (i === 30 ? 0.01 : 1) + 1e-4, -haut * k - 0.03)); }
+  const g = new THREE.LatheGeometry(pts, TOUR), P = g.attributes.position, col = [];
   const A = new THREE.Color(dessus), A2 = new THREE.Color(dessus2 || dessus), F = new THREE.Color(flanc), c = new THREE.Color();
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), yy = P.getY(i), z = P.getZ(i), d = Math.hypot(x, z);
     if (yy > -0.001) { P.setY(i, sol(x, z) - 0.09 * lisse(r * 0.88, r, d)); c.copy(A).lerp(A2, lisse(-0.4, 0.5, bruit(x * 2.1, 1, z * 2.1))); }
-    else { const k = 1 + 0.13 * bruit(x * 2.2, yy * 3, z * 2.2); P.setX(i, x * k); P.setZ(i, z * k); c.copy(F).multiplyScalar(0.8 + 0.3 * bruit(1, yy * 9, 2) + 0.12 * bruit(x * 4, yy * 4, z * 4)); }
+    else {
+      // Le flanc : des strates en saillie, cassées par des creux.
+      const a = d > 1e-3 ? [x / d, z / d] : [1, 0], b = bruit(a[0] * 3, yy * 2.2, a[1] * 3), st = Math.sin(yy * 26 + 3.5 * bruit(a[0] * 1.6, 2, a[1] * 1.6)), bord = lisse(0.02, 0.3, -yy);
+      const k = 1 + bord * (0.14 * b + 0.028 * Math.sign(st) * Math.abs(st) ** 0.4 + 0.07 * bruit(a[0] * 9, yy * 6, a[1] * 9)); P.setX(i, x * k); P.setZ(i, z * k); P.setY(i, yy + (sol(a[0] * r, a[1] * r) - 0.09) * (1 - lisse(0, 0.35, -yy)));
+      c.copy(F).multiplyScalar(0.86 + 0.13 * st + 0.22 * bruit(a[0] * 5, yy * 9, a[1] * 5)); c.lerp(A, 0.55 * (1 - lisse(0.02, 0.13 + 0.09 * b, -yy)));
+    }
     col.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
   // Raccord : la première et la dernière colonne se superposent, on leur donne la même normale.
   const Q = g.attributes.normal, nb = pts.length;
-  for (let j = 0; j < nb; j++) { const f = 84 * nb + j, v = new THREE.Vector3().fromBufferAttribute(Q, j).add(new THREE.Vector3().fromBufferAttribute(Q, f)).normalize(); Q.setXYZ(j, v.x, v.y, v.z); Q.setXYZ(f, v.x, v.y, v.z); }
-  const m = maille(g, mat('#fff', { vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), { p: [0, y, 0], ombre: false });
+  for (let j = 0; j < nb; j++) { const f = TOUR * nb + j, v = new THREE.Vector3().fromBufferAttribute(Q, j).add(new THREE.Vector3().fromBufferAttribute(Q, f)).normalize(); Q.setXYZ(j, v.x, v.y, v.z); Q.setXYZ(f, v.x, v.y, v.z); }
+  const m = maille(g, mat('#fff', { vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, det: [0.95, 1.9, 0.22] }), { p: [0, y, 0], ombre: false });
+  m.userData.sol = { r, dessus, dessus2: dessus2 || dessus };
   m.h = (x, z) => y + sol(x, z);
   return m;
 }
@@ -100,17 +113,31 @@ export function semis(geo, m, n, f, o = {}) {
   return x;
 }
 
+// Normales communes aux sommets superposés, pour un relief continu.
+function adoucir(P, Q) {
+  const m = new Map(), cle = (i) => `${Math.round(P.getX(i) * 1e4)},${Math.round(P.getY(i) * 1e4)},${Math.round(P.getZ(i) * 1e4)}`;
+  for (let i = 0; i < P.count; i++) { const k = cle(i), v = m.get(k) || [0, 0, 0]; v[0] += Q.getX(i); v[1] += Q.getY(i); v[2] += Q.getZ(i); m.set(k, v); }
+  for (let i = 0; i < P.count; i++) { const v = m.get(cle(i)), l = Math.hypot(...v) || 1; Q.setXYZ(i, v[0] / l, v[1] / l, v[2] / l); }
+}
+
 export function caillou(r = 1, det = 2, a = 0.28) {
-  const g = new THREE.IcosahedronGeometry(r, det), P = g.attributes.position;
-  for (let i = 0; i < P.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(P, i); v.multiplyScalar(1 + a * bruit(v.x * 1.7 / r + 3, v.y * 1.7 / r, v.z * 1.7 / r)); P.setXYZ(i, v.x, v.y, v.z); }
-  g.computeVertexNormals();
+  // Une boule taillée par quelques plans : des faces franches aux arêtes usées.
+  const g = new THREE.IcosahedronGeometry(r, det < 1 ? det : Math.max(det, r === 1 && a < 0.3 ? 2 : 3)), P = g.attributes.position, v = new THREE.Vector3(), H = Array.from({ length: 11 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 11, q = Math.sqrt(1 - y * y), f = i * 2.4 + det + a * 9; return new THREE.Vector3(q * Math.cos(f), y, q * Math.sin(f)); });
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i).divideScalar(r); let k = 1;
+    if (det >= 1) H.forEach((h, j) => { const c = v.dot(h), m = 0.8 + 0.1 * (j % 3); if (c > 0.05) { const q = m / c; k = k - q > 0.05 ? q : k < q - 0.05 ? k : (k + q) / 2 - 0.0125; } });
+    k *= 1 + a * bruit(v.x * 1.7 + 3, v.y * 1.7, v.z * 1.7) + 0.05 * bruit(v.x * 5, v.y * 5, v.z * 5); P.setXYZ(i, v.x * k * r, v.y * k * r, v.z * k * r);
+  }
+  g.computeVertexNormals(); const Q = g.attributes.normal; if (det >= 1) adoucir(P, Q);
   return g;
 }
 
 // Bouffées : fumée, vapeur, flammes. f(o, k, i) avec k de 0 à 1 au fil de la vie de la bouffée.
 export function bouffees(n, m, f, { vit = 0.2, r = 1 } = {}) {
-  const x = semis(new THREE.IcosahedronGeometry(r, 2), m, n, () => {}, { ombre: false });
-  x.receiveShadow = false;
+  const vive = m.isMeshBasicMaterial || m.emissiveIntensity > 1, bulle = m.isMeshPhysicalMaterial;
+  const g = bulle ? new THREE.SphereGeometry(r, 18, 12) : new THREE.PlaneGeometry(r, r);
+  const x = semis(g, bulle ? m : volute({ couleur: m.emissiveIntensity > 1 ? m.emissive : m.color, flamme: vive, opacite: vive ? 0.5 : m.transparent ? m.opacity : 0.62 }), n, () => {}, { ombre: false });
+  x.receiveShadow = false; if (!bulle) x.renderOrder = 2;
   const ph = Array.from({ length: n }, (_, i) => (i + alea(0, 0.6)) / n);
   x.userData.maj = (t) => x.placer((o, i) => f(o, (ph[i] + t * vit) % 1, i));
   x.userData.maj(0);
@@ -191,7 +218,7 @@ export function planete(genre, r = 1.6, { soleil = [4, 2.4, 4], air = '#8fd0ff',
       c = mix(c, vec3(.95), nu); vec3 o = c*(j*1.12+.035); o += sp*(1.-nu)*pow(max(0.,dot(N,normalize(uL+V))),60.)*.5*j;
       float b = 1.-max(0.,dot(N,V)); o += uA*pow(b,3.)*uAir*(.15+.85*smoothstep(-.3,.4,l)); o += e*(1. - .35*b);
       o += vec3(1.,.72,.34)*nuit*1.5*(1.-smoothstep(-.1,.16,l))*(1.-nu*.6);
-      gl_FragColor = vec4(o,1.);
+      gl_FragColor = vec4(o,0.); // transparence nulle : signale au développement une couleur déjà finie
       #include <colorspace_fragment>
       }`,
   });
@@ -204,8 +231,8 @@ export function groupe(...x) { const g = new THREE.Group(); if (x.length) g.add(
 export function tube(pts, r, m, o) { return maille(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 40, r, 7), m, o); }
 
 // Feuille ou pétale bombé, base à l'origine, pointe vers +y.
-export function feuille(L = 1, l = 0.35, bombe = 0.2) {
-  const g = new THREE.PlaneGeometry(1, 1, 8, 12), P = g.attributes.position;
+export function feuille(L = 1, l = 0.35, bombe = 0.2, nx = 8, ny = 12) {
+  const g = new THREE.PlaneGeometry(1, 1, nx, ny), P = g.attributes.position;
   for (let i = 0; i < P.count; i++) { const v = P.getY(i) + 0.5, u = P.getX(i) * 2, w = l * Math.sin(Math.PI * Math.pow(v, 0.75)) ** 0.8; P.setXYZ(i, u * w, v * L, bombe * (u * u * w - Math.sin(v * Math.PI) * 0.6)); }
   g.computeVertexNormals();
   return g;
