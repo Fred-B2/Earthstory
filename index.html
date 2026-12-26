@@ -23,6 +23,9 @@
     <button id="lecture" type="button" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icone-lecture" d="M7 4.5v15l12.5-7.5z"/></svg><span>Lecture</span>
     </button>
+    <button id="chercher" type="button" aria-haspopup="dialog" aria-label="Rechercher">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 3a7.500 7.500 0 1 0 4.550 13.460l4.750 4.740 1.700-1.700-4.740-4.750A7.500 7.500 0 0 0 10.500 3zm0 2.400a5.100 5.100 0 1 1 0 10.200 5.100 5.100 0 0 1 0-10.200z"/></svg>
+    </button>
     <button id="ouvrir" type="button" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v2.4H4zm0 5.3h16v2.4H4zm0 5.3h16v2.4H4z"/></svg><span>Étapes</span>
     </button>
@@ -61,6 +64,16 @@
     <button id="fermer" type="button">Fermer</button>
   </div>
   <div id="liste-corps"></div>
+</dialog>
+
+<dialog id="recherche" aria-label="Rechercher">
+  <div class="tete">
+    <input id="saisie" type="search" placeholder="Un nom, un mot, une année" aria-label="Rechercher dans tous les onglets" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <button id="quitter" type="button">Fermer</button>
+  </div>
+  <p id="bilan" role="status"></p>
+  <div id="idees"></div>
+  <div id="trouvailles"></div>
 </dialog>
 
 <script type="module" src="js/app.js"></script>

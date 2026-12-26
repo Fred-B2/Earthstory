@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import ONGLETS from './onglets.js';
+import { chercher, surligner } from './recherche.js';
 import { points } from './kit.js';
 import { TEMPS, SOLEIL } from './matiere.js';
 import { developper, cielAutour } from './image.js';
@@ -233,6 +234,31 @@ function ouvrir(o, i = places.get(o) ?? 0) {
 }
 $('onglets').append(...ONGLETS.map((o) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.o = o.id; b.textContent = o.nom; b.onclick = () => ouvrir(o); return b; }));
 
+/* ---------- Recherche ---------- */
+
+const IDEES = ['Dinosaures', 'Napoléon', '1789', 'Pangée', 'Bruxelles', 'Premiers humains'];
+const marquer = (texte, mots) => surligner(fine(texte), mots).map(([t, oui]) => { if (!oui) return t; const m = document.createElement('mark'); m.textContent = t; return m; });
+function fouiller() {
+  const q = $('saisie').value.trim(), { mots, resultats, proche } = chercher(q), n = resultats.length;
+  $('idees').hidden = !!q; $('recherche').scrollTop = 0;
+  $('bilan').textContent = !q ? 'Par exemple' : proche ? `Rien en ${q}. Les étapes les plus proches :` : n ? `${n} résultat${n > 1 ? 's' : ''}` : `Aucun résultat pour « ${q} ». Essayez un seul mot ou une année.`;
+  $('trouvailles').replaceChildren(...resultats.map((r) => {
+    const b = document.createElement('button'), haut = document.createElement('span'), t = document.createElement('b'), d = document.createElement('span'), o = document.createElement('small');
+    b.type = 'button'; t.append(...marquer(r.titre, mots)); d.append(...marquer(r.etape.date, mots)); haut.append(t, d); b.append(haut);
+    if (r.extrait) { const x = document.createElement('span'); x.append(...marquer(r.extrait, mots)); b.append(x); }
+    o.textContent = r.nom; b.append(o);
+    b.onclick = () => { $('recherche').close(); jouer(false); ouvrir(r.onglet, r.i); };
+    return b;
+  }));
+}
+$('idees').append(...IDEES.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.onclick = () => { $('saisie').value = x; fouiller(); }; return b; }));
+const ouvrirRecherche = () => { fouiller(); $('recherche').showModal(); $('saisie').focus(); $('saisie').select(); };
+$('chercher').onclick = ouvrirRecherche;
+$('quitter').onclick = () => $('recherche').close();
+$('recherche').onclick = (e) => { if (e.target === $('recherche')) $('recherche').close(); };
+$('saisie').oninput = fouiller;
+$('saisie').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('trouvailles').firstElementChild?.click(); } };
+
 /* ---------- Gestes ---------- */
 
 const pas = (d) => { jouer(false); aller(demande + d); };
@@ -244,8 +270,8 @@ $('ouvrir').onclick = () => { $('liste').showModal(); document.querySelector('#l
 $('fermer').onclick = () => $('liste').close();
 $('liste').onclick = (e) => { if (e.target === $('liste')) $('liste').close(); };
 addEventListener('keydown', (e) => {
-  if ($('liste').open || e.target === $('curseur') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === 'ArrowRight') pas(1); else if (e.key === 'ArrowLeft') pas(-1);
+  if ($('liste').open || $('recherche').open || e.target === $('curseur') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowRight') pas(1); else if (e.key === 'ArrowLeft') pas(-1); else if (e.key === '/') { e.preventDefault(); ouvrirRecherche(); }
 });
 
 const zone = $('scene');
