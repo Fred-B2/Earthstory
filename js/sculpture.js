@@ -41,30 +41,30 @@ export function sculpter(formes, { n = 88, motif } = {}) {
     const cs = Math.cos(q.rot || 0), sn = Math.sin(q.rot || 0);
     let ab, l2;
     if (!q.p) { ab = [0, 1, 2].map((i) => q.b[i] - q.a[i]); l2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1e-9; }
-    for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) {
-      const x = O[0] + i * pas, y = O[1] + j * pas, z = O[2] + k * pas;
-      let d;
-      if (q.p) {
-        const u = x - q.p[0], v = y - q.p[1], w = z - q.p[2];
-        const a = (u * cs + v * sn) / q.r[0], b = (-u * sn + v * cs) / q.r[1], c = w / q.r[2];
-        const k0 = Math.sqrt(a * a + b * b + c * c), k1 = Math.sqrt((a / q.r[0]) ** 2 + (b / q.r[1]) ** 2 + (c / q.r[2]) ** 2);
-        d = k1 < 1e-6 ? -Math.min(...q.r) : k0 * (k0 - 1) / k1;
-      } else {
-        const u = x - q.a[0], v = y - q.a[1], w = z - q.a[2];
-        const t = Math.min(1, Math.max(0, (u * ab[0] + v * ab[1] + w * ab[2]) / l2));
-        d = Math.hypot(u - ab[0] * t, v - ab[1] * t, w - ab[2] * t) - q.ra - (q.rb - q.ra) * t;
+    const [c0, c1, c2] = col, K = q.k, creux = !!q.creux, boule = !!q.p, profond = -K - 4 * pas;
+    const [px, py, pz] = q.p || q.a, [r0, r1, r2] = q.r || [1, 1, 1], rm = -Math.min(r0, r1, r2), ra = q.ra, rd = q.rb - q.ra, [bx, by, bz] = ab || [0, 0, 0];
+    for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) {
+      const v = O[1] + j * pas - py, w = O[2] + k * pas - pz;
+      for (let i = lo[0], g = lo[0] + j * X + k * XY; i <= hi[0]; i++, g++) {
+        const e = D[g];
+        if (creux ? e > 100 : e < profond) continue; // hors de la matière, ou déjà bien au fond
+        const u = O[0] + i * pas - px;
+        let d, h;
+        if (boule) {
+          const a = (u * cs + v * sn) / r0, b = (-u * sn + v * cs) / r1, c = w / r2, m = a / r0, n2 = b / r1, o = c / r2;
+          const k0 = Math.sqrt(a * a + b * b + c * c), k1 = Math.sqrt(m * m + n2 * n2 + o * o);
+          d = k1 < 1e-6 ? rm : k0 * (k0 - 1) / k1;
+        } else {
+          let t = (u * bx + v * by + w * bz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const m = u - bx * t, n2 = v - by * t, o = w - bz * t;
+          d = Math.sqrt(m * m + n2 * n2 + o * o) - ra - rd * t;
+        }
+        h = creux ? 0.5 - (e + d) / (2 * K) : 0.5 + (e - d) / (2 * K);
+        if (h <= 0) continue;
+        if (h > 1) h = 1;
+        D[g] = creux ? e + (-d - e) * h + K * h * (1 - h) : e + (d - e) * h - K * h * (1 - h);
+        const o = g * 3; C[o] += (c0 - C[o]) * h; C[o + 1] += (c1 - C[o + 1]) * h; C[o + 2] += (c2 - C[o + 2]) * h;
       }
-      const g = i + j * X + k * XY, e = D[g];
-      let h;
-      if (q.creux) {
-        h = Math.min(1, Math.max(0, 0.5 - (e + d) / (2 * q.k)));
-        D[g] = e + (-d - e) * h + q.k * h * (1 - h);
-        if (e > 100) { D[g] = e; continue; }
-      } else {
-        h = Math.min(1, Math.max(0, 0.5 + (e - d) / (2 * q.k)));
-        D[g] = e + (d - e) * h - q.k * h * (1 - h);
-      }
-      for (let s = 0; s < 3; s++) C[g * 3 + s] += (col[s] - C[g * 3 + s]) * h;
     }
   }
 
@@ -73,6 +73,7 @@ export function sculpter(formes, { n = 88, motif } = {}) {
   const coin = [0, 1, X, X + 1, XY, XY + 1, XY + X, XY + X + 1];
   for (let k = 0; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 0; i < X - 1; i++) {
     const g = i + j * X + k * XY;
+    const loin = D[g]; if (loin > 2 * pas || loin < -4 * pas) continue;
     let m = 0;
     for (let s = 0; s < 8; s++) if (D[g + coin[s]] < 0) m |= 1 << s;
     if (!m || m === 255) continue;

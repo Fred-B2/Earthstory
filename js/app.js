@@ -71,7 +71,9 @@ function cadrer(net) {
   const k = net ? 1 : 0.16; vue.dx += (but[0] - vue.dx) * k; vue.dy += (but[1] - vue.dy) * k; vue.d += (but[2] - vue.d) * k;
   if (Math.abs(but[2] - vue.d) + Math.abs(but[1] - vue.dy) > 0.01) sale = true;
   cam.aspect = W / H; cam.setViewOffset(W, H, vue.dx, vue.dy, W, H);
-  const d = vue.d * (1 + 0.55 * vue.entree), cy = active.cy || 0, ct = Math.cos(vue.tangage);
+  const d = vue.d * (1 + 0.55 * vue.entree), ct = Math.cos(vue.tangage);
+  // En zoomant, on vise un peu plus haut : les visages restent sous les onglets au lieu de passer derrière.
+  const cy = (active.cy || 0) + (active.tourner ? 0 : active.R * 0.27 * Math.max(0, 1 - 1 / vue.zoom));
   cam.position.set(Math.sin(vue.lacet) * ct * d, cy + Math.sin(vue.tangage) * d, Math.cos(vue.lacet) * ct * d); cam.lookAt(0, cy, 0);
 }
 
@@ -107,7 +109,7 @@ function image(ms) {
   if (active.borne) vue.lacet = borner(vue.lacet, -active.borne, active.borne);
   dessiner();
 }
-function dessiner() { TEMPS.value = horloge; active.maj?.(horloge); cadrer(calme.matches); labo.dessiner(monde, cam); }
+function dessiner() { document.body.classList.toggle('pres', vue.zoom > 1.15); TEMPS.value = horloge; active.maj?.(horloge); cadrer(calme.matches); labo.dessiner(monde, cam); }
 SCENES.signal = () => { sale = true; };
 
 function montrer(i) {

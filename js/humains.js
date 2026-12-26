@@ -1,11 +1,12 @@
 // Silhouettes d'hominines : une seule recette, des proportions différentes.
+import { tete } from './visage.js';
 import { THREE, sculpter, cap, ell, mat, maille, groupe, bruit } from './kit.js';
 
 const V = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 export function hominine({
   h = 2.6, jambe = 0.47, bras = 0.4, penche = 0.05, crane = 1, front = 0.5, museau = 0.3, large = 1,
-  peau = '#8a5a3c', poil = '#3a2a20', velu = 0, habit = null, levres = '#6e3a2c', cheveux = 0.6, barbe = false,
+  peau = '#8a5a3c', poil = '#3a2a20', velu = 0, habit = null, levres = null, iris = '#4a2a16', cheveux = 0.6, barbe = false,
   pose = 'marche', main = null,
 } = {}) {
   const F = [], corps = velu ? poil : peau, L = jambe, z0 = 0.062 * large;
@@ -18,7 +19,9 @@ export function hominine({
   // Tronc
   const vet = corps;
   F.push(ell([hanche[0], hanche[1] + 0.02, 0], [0.068, 0.075, 0.094 * large], vet, { k: 0.03 }));
-  F.push(cap([hanche[0] + 0.005, hanche[1] + 0.05, 0], V(hanche, ep, 0.75), 0.07, 0.078, corps, { k: 0.05 }));
+  F.push(cap([hanche[0] + 0.005, hanche[1] + 0.05, 0], V(hanche, ep, 0.75), 0.076, 0.082, corps, { k: 0.05 }), ell(V(hanche, ep, 0.42), [0.066, 0.1, 0.098 * large], corps, { k: 0.05 }));
+  // Pectoraux, omoplates, deltoïdes
+  if (velu < 0.5 && !habit) F.push(ell([ep[0] + 0.052 - dir[0] * 0.06, ep[1] - 0.058, 0.046 * large], [0.03, 0.036, 0.046], corps, { m: 1, k: 0.022 }), ell([ep[0] - 0.05 - dir[0] * 0.07, ep[1] - 0.06, 0.05 * large], [0.03, 0.05, 0.042], corps, { m: 1, k: 0.03 }));
   F.push(ell(V(hanche, ep, 0.78), [0.075, 0.1, 0.112 * large], corps, { k: 0.05, rot: -penche }));
   F.push(cap([ep[0] - 0.005, ep[1] - 0.02, 0.105 * large], [ep[0], ep[1] + 0.02, 0], 0.042, 0.04, corps, { k: 0.05, m: 1 }));
 
@@ -56,36 +59,24 @@ export function hominine({
     mains[s] = ma;
   });
 
-  // Tête. `museau` va de 0 (face plate, menton) à 1 (mâchoires projetées vers l'avant).
-  const u = Math.min(1, museau), q = crane, cou = [ep[0] + dir[0] * 0.06 + 0.01, ep[1] + 0.058, 0], t = [cou[0] + 0.016 + penche * 0.08, cou[1] + 0.078, 0];
-  const haut = (0.05 + 0.014 * (1 - u)) * q, long = (0.066 + 0.004 * u) * q, larg = 0.054 * q, yeux = t[1] - 0.004, fx = t[0] + 0.05;
-  F.push(cap([ep[0], ep[1], 0], cou, 0.042, 0.033, corps, { k: 0.04 }));
-  F.push(ell([t[0] - 0.006, t[1] + 0.012, 0], [long, haut, larg], velu > 0.5 ? poil : peau, { k: 0.02 }));
-  F.push(ell([t[0] + 0.024, t[1] - 0.03, 0], [0.036, 0.046, 0.039], peau, { k: 0.018 }));
-  if (front > 0.3) F.push(cap([fx + 0.005, yeux + 0.014, -0.022], [fx + 0.005, yeux + 0.014, 0.022], 0.006 + 0.008 * front, 0.006 + 0.008 * front, peau, { k: 0.012 }));
-  F.push(cap([t[0] + 0.03, t[1] - 0.044, 0], [t[0] + 0.03 + 0.052 * u, t[1] - 0.05, 0], 0.028, 0.026, peau, { k: 0.016 }));
-  if (u < 0.35) F.push(ell([fx - 0.002, t[1] - 0.066, 0], [0.014, 0.011, 0.015], peau, { k: 0.014 }), cap([fx + 0.004, t[1] - 0.045, -0.011], [fx + 0.004, t[1] - 0.045, 0.011], 0.0055, 0.0055, levres, { k: 0.007 }));
-  F.push(cap([fx + 0.006, yeux - 0.002, 0], [fx + 0.012 + 0.006 * (1 - u) + 0.012 * u, yeux - 0.024, 0], 0.0055, 0.0095, peau, { k: 0.008 }));
-  F.push(ell([t[0] - 0.004, t[1] - 0.014, larg * 0.97], [0.012, 0.018, 0.007], peau, { m: 1, k: 0.006 }));
-  if (cheveux > 0) F.push(ell([t[0] - 0.016, t[1] + 0.022, 0], [long * 0.98, haut * 0.96, larg * 1.09], poil, { k: 0.005 }), cap([t[0] - 0.038, t[1], 0], [t[0] - 0.046, t[1] - 0.075 * cheveux, 0], 0.038, 0.034, poil, { k: 0.02 }));
-  if (barbe) F.push(ell([t[0] + 0.03, t[1] - 0.07, 0], [0.031, 0.024, 0.034], poil, { k: 0.01 }), cap([t[0] + 0.012, t[1] - 0.02, larg * 0.86], [t[0] + 0.03, t[1] - 0.06, 0.024], 0.011, 0.013, poil, { m: 1, k: 0.01 }));
-
-  const geo = sculpter(F, { n: 190, motif: (c, x, y, z) => { const k = 1 + (velu ? 0.3 : 0.07) * bruit(x * 70, y * (velu ? 26 : 60), z * 70); return c.map((v) => v * k); } });
-  const g = groupe(maille(geo, mat('#fff', { vertexColors: true, roughness: 0.8 })));
-  const oeil = mat('#0d0705', { roughness: 0.15 }), blanc = mat('#e6ddd2', { roughness: 0.4 });
-  [1, -1].forEach((k) => { g.add(maille(BILLE(), velu > 0.5 ? oeil : blanc, { p: [fx + 0.0025, yeux, k * 0.0195], s: 0.0085 }), maille(BILLE(), oeil, { p: [fx + 0.0085, yeux, k * 0.0205], s: 0.0046 })); });
+  // Cou, puis la tête, sculptée à part pour la finesse du visage.
+  const q = crane, cou = [ep[0] + dir[0] * 0.06 + 0.01, ep[1] + 0.058, 0], t = [cou[0] + 0.016 + penche * 0.08, cou[1] + 0.078, 0];
+  F.push(cap([ep[0], ep[1], 0], cou, 0.044, 0.032, corps, { k: 0.04 }), cap(cou, [t[0] - 0.02, t[1] - 0.045, 0], 0.031, 0.029, corps, { k: 0.02 }));
+  const geo = sculpter(F, { n: 165, motif: (c, x, y, z) => { const k = 1 + (velu ? 0.3 : 0.05) * bruit(x * 70, y * (velu ? 26 : 40), z * 70); return c.map((v) => v * k); } });
+  const g = groupe(maille(geo, mat('#fff', { vertexColors: true, roughness: velu > 0.5 ? 0.9 : 0.62, det: velu > 0.5 ? [0.5, 9, 0.3] : [0.12, 6, 0.06] })));
+  const T3 = tete({ front, museau, peau, poil, velu, levres, cheveux: velu > 0.5 ? 1 : cheveux, barbe, iris }); T3.scale.setScalar(0.152 * q); T3.position.set(t[0] - 0.006, t[1] - 0.004, 0); T3.rotation.z = -0.02; g.add(T3);
 
   // Vêtement de peau : une seconde forme, posée par-dessus le corps, pour des bords nets.
   if (habit) {
     const H = pose === 'accroupi'
       ? [ell([hanche[0] - 0.005, hanche[1] + 0.03, 0], [0.095, 0.09, 0.118 * large], habit), cap([hanche[0], hanche[1] + 0.06, 0], V(hanche, ep, 0.7), 0.092, 0.092, habit, { k: 0.05 }), ell(V(hanche, ep, 0.78), [0.098, 0.12, 0.138 * large], habit, { k: 0.05, rot: -penche }), cap([ep[0], ep[1] - 0.01, 0.1 * large], [ep[0], ep[1] - 0.12, 0.07], 0.058, 0.07, habit, { m: 1, k: 0.04 })]
-      : [cap([hanche[0], hanche[1] + 0.06, 0.012], [hanche[0] + 0.012, hanche[1] - 0.12, 0.055 * large], 0.095, 0.112, habit, { k: 0.03, m: 1 }), cap([hanche[0] + 0.02, hanche[1], 0.06 * large], [hanche[0] + 0.05, hanche[1] - 0.15, 0.064 * large], 0.08, 0.092, habit, { k: 0.03, m: 1 }), ell(V(hanche, ep, 0.55), [0.09, 0.13, 0.108 * large], habit, { k: 0.05 }), ell(V(hanche, ep, 0.76), [0.09, 0.095, 0.124 * large], habit, { k: 0.04 }), cap([ep[0] - 0.005, ep[1] - 0.02, 0.1 * large], [ep[0], ep[1] + 0.022, 0.03], 0.053, 0.05, habit, { k: 0.03 }), ell([ep[0] + 0.02, ep[1] + 0.055, -0.075], [0.2, 0.085, 0.085], habit, { creux: 1, k: 0.01 }), ell([hanche[0], hanche[1] - 0.235, 0], [0.3, 0.085, 0.3], habit, { creux: 1, k: 0.01 })];
-    g.add(maille(sculpter(H, { n: 90, motif: (c, x, y, z) => { const k = 1 + 0.16 * bruit(x * 26, y * 26, z * 26) + 0.12 * bruit(x * 90, y * 30, z * 90); return c.map((v) => v * k); } }), mat('#fff', { vertexColors: true, roughness: 0.95 })));
+      : [cap([hanche[0], hanche[1] + 0.06, 0.012], [hanche[0] + 0.012, hanche[1] - 0.12, 0.055 * large], 0.095, 0.112, habit, { k: 0.03, m: 1 }), cap([hanche[0] + 0.02, hanche[1], 0.06 * large], [hanche[0] + 0.05, hanche[1] - 0.15, 0.064 * large], 0.08, 0.092, habit, { k: 0.03, m: 1 }), ell(V(hanche, ep, 0.5), [0.094, 0.14, 0.117 * large], habit, { k: 0.05 }), ell(V(hanche, ep, 0.76), [0.09, 0.095, 0.124 * large], habit, { k: 0.04 }), cap([ep[0] - 0.005, ep[1] - 0.02, 0.1 * large], [ep[0], ep[1] + 0.022, 0.03], 0.053, 0.05, habit, { k: 0.03 }), ell([ep[0] + 0.02, ep[1] + 0.055, -0.075], [0.2, 0.085, 0.085], habit, { creux: 1, k: 0.01 }), ell([hanche[0], hanche[1] - 0.235, 0], [0.3, 0.085, 0.3], habit, { creux: 1, k: 0.01 })];
+    // Plis de la jupe, du bassin à l'ourlet.
+    if (pose !== 'accroupi') for (let i = 0; i < 13; i++) { const a = i / 13 * 2 * Math.PI + 0.2 * Math.sin(i * 5), c = Math.cos(a), d = Math.sin(a) * large, r = 0.012 + 0.004 * Math.sin(i * 3); H.splice(-2, 0, cap([hanche[0] + c * 0.082, hanche[1] + 0.05, d * 0.094], [hanche[0] + 0.014 + c * 0.122, hanche[1] - 0.17, d * 0.158], r * 0.6, r * 1.5, habit, { k: 0.022 })); }
+    g.add(maille(sculpter(H, { n: 112, motif: (c, x, y, z) => { const k = 1 + 0.1 * bruit(x * 26, y * 26, z * 26); return c.map((v) => v * k); } }), mat('#fff', { vertexColors: true, roughness: 0.92, det: [0.4, 10, 0.14] })));
     if (pose !== 'accroupi') { const c = maille(new THREE.TorusGeometry(0.094, 0.007, 8, 40), mat('#4a2f1e'), { p: [hanche[0], hanche[1] + 0.075, 0], r: [Math.PI / 2, 0, 0], s: [1, 1.08 * large, 1] }); g.add(c); }
   }
   g.scale.setScalar(h);
   g.mains = mains; g.tete = t;
   return g;
 }
-
-const BILLE = () => new THREE.SphereGeometry(1, 14, 10);

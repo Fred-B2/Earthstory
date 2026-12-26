@@ -37,6 +37,7 @@ Dans le dépôt : **Settings → Pages → Deploy from a branch**, choisir `main
 | `js/globe.js`, `js/continents-donnees.js` | Le globe des continents et ses données |
 | `js/batir.js` | Les bâtiments, les figurines, les drapeaux et les chevaux |
 | `js/humains.js` | La silhouette humaine et ses proportions |
+| `js/visage.js` | Le visage : crâne, paupières, yeux, nez, bouche, sourcils, barbe et cheveux |
 | `js/sculpture.js`, `js/kit.js` | Les outils de modelage : animaux, planètes, socles, particules |
 | `js/app.js` | Le moteur 3D, la frise et les gestes |
 
