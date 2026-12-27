@@ -25,10 +25,11 @@ function boite(q) {
 }
 
 // Sur un écran de téléphone, un maillage un peu plus large suffit : un tiers de triangles en moins.
+// `net` garde toute la finesse, pour les visages.
 const FINESSE = globalThis.matchMedia?.('(pointer: coarse)').matches ? 0.82 : 1;
 
-export function sculpter(formes, { n: finesse = 88, motif } = {}) {
-  const n = Math.max(Math.min(finesse, 40), Math.round(finesse * FINESSE));
+export function sculpter(formes, { n: finesse = 88, motif, net = false } = {}) {
+  const n = Math.max(Math.min(finesse, 40), Math.round(finesse * (net ? 1 : FINESSE)));
   const P = [];
   for (const q of formes) { P.push(q); if (q.m) P.push(miroir(q)); }
   const B = [[9, -9], [9, -9], [9, -9]];

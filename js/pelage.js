@@ -1,7 +1,7 @@
 // Pelages et chevelures : des milliers de mèches plantées sur une forme sculptée, dessinées en une seule fois.
 // Elles suivent les articulations de la forme qui les porte.
 import { THREE, mat, bruit } from './kit.js';
-import { deuxFaces } from './matiere.js';
+import { deuxFaces, brins } from './matiere.js';
 
 const TEL = globalThis.matchMedia?.('(pointer: coarse)').matches;
 
@@ -22,7 +22,7 @@ export function pelage(m, { n = 14000, long, sens = () => [-1, -0.4, 0], leve = 
     }
     cumul[t] = s;
   }
-  const pos = new Float32Array(n * 15), nor = new Float32Array(n * 15), cou = new Float32Array(n * 15), idx = new Uint32Array(n * 9), si = A.skinIndex, JI = si && new Uint16Array(n * 20), JW = si && new Float32Array(n * 20), base = couleur && new THREE.Color(couleur).toArray();
+  const pos = new Float32Array(n * 18), nor = new Float32Array(n * 18), cou = new Float32Array(n * 18), brin = new Float32Array(n * 18), idx = new Uint32Array(n * 12), si = A.skinIndex, JI = si && new Uint16Array(n * 24), JW = si && new Float32Array(n * 24), base = couleur && new THREE.Color(couleur).toArray();
   let q = 0, t = 0;
   for (let i = 0; i < n; i++) {
     const cible = (i + h()) / n * s; while (t < nt - 1 && cumul[t] < cible) t++;
@@ -35,17 +35,17 @@ export function pelage(m, { n = 14000, long, sens = () => [-1, -0.4, 0], leve = 
     r = r.map((e, j) => e - no[j] * k); let rl = Math.hypot(...r) || 1; const lv = leve * (0.7 + 0.6 * h()); r = r.map((e, j) => e / rl * Math.sqrt(Math.max(0, 1 - lv * lv)) + no[j] * lv);
     // Largeur en travers du poil, un peu vrillée.
     const tr = (h() - 0.5) * 1.1, c = [no[1] * r[2] - no[2] * r[1], no[2] * r[0] - no[0] * r[2], no[0] * r[1] - no[1] * r[0]].map((e, j) => e + no[j] * tr), cl = Math.hypot(...c) || 1, e = large * (0.7 + 0.6 * h());
-    const fr = L * courbe * 0.35, o = q * 15, B = base || [f(K, 0), f(K, 1), f(K, 2)], C = teinte ? teinte(B, x, y, z) : B, va = 0.78 + 0.44 * h();
-    [[-0.06, 0.8, racine, 0], [-0.06, -0.8, racine, 0], [0.55, 0.62, (racine + pointe) / 2, 0.25], [0.55, -0.62, (racine + pointe) / 2, 0.25], [1, 0, pointe, 1]].forEach(([a, b, ec, re], j) => {
-      const p = o + j * 3; for (let m2 = 0; m2 < 3; m2++) { pos[p + m2] = (m2 ? m2 > 1 ? z : y : x) + r[m2] * L * a + c[m2] / cl * e * b - no[m2] * fr * re; nor[p + m2] = no[m2] * 0.85 + r[m2] * 0.3; cou[p + m2] = C[m2] * ec * va; }
+    const fr = L * courbe * 0.35, o = q * 18, gr = h(), B = base || [f(K, 0), f(K, 1), f(K, 2)], C = teinte ? teinte(B, x, y, z) : B, va = 0.78 + 0.44 * h();
+    [[-0.06, 0.8, racine, 0], [-0.06, -0.8, racine, 0], [0.55, 0.85, (racine + pointe) / 2, 0.25], [0.55, -0.85, (racine + pointe) / 2, 0.25], [1, 0.6, pointe, 1], [1, -0.6, pointe, 1]].forEach(([a, b, ec, re], j) => {
+      const p = o + j * 3; brin[p] = b > 0 ? 1 : -1; brin[p + 1] = Math.max(0, a); brin[p + 2] = gr; for (let m2 = 0; m2 < 3; m2++) { pos[p + m2] = (m2 ? m2 > 1 ? z : y : x) + r[m2] * L * a + c[m2] / cl * e * b - no[m2] * fr * re; nor[p + m2] = no[m2] * 0.85 + r[m2] * 0.3; cou[p + m2] = C[m2] * ec * va; }
     });
-    const b5 = q * 5; idx.set([b5, b5 + 1, b5 + 2, b5 + 1, b5 + 3, b5 + 2, b5 + 2, b5 + 3, b5 + 4], q * 9);
-    if (si) { const g0 = w > u && w > v ? ia : u > v ? ib : ic; for (let j = 0; j < 5; j++) for (let m2 = 0; m2 < 4; m2++) { JI[(b5 + j) * 4 + m2] = si.array[g0 * 4 + m2]; JW[(b5 + j) * 4 + m2] = A.skinWeight.array[g0 * 4 + m2]; } }
+    const b6 = q * 6; idx.set([b6, b6 + 1, b6 + 2, b6 + 1, b6 + 3, b6 + 2, b6 + 2, b6 + 3, b6 + 4, b6 + 3, b6 + 5, b6 + 4], q * 12);
+    if (si) { const g0 = w > u && w > v ? ia : u > v ? ib : ic; for (let j = 0; j < 6; j++) for (let m2 = 0; m2 < 4; m2++) { JI[(b6 + j) * 4 + m2] = si.array[g0 * 4 + m2]; JW[(b6 + j) * 4 + m2] = A.skinWeight.array[g0 * 4 + m2]; } }
     q++;
   }
-  const G = new THREE.BufferGeometry(), at = (T, k) => new THREE.BufferAttribute(T.slice(0, q * 5 * k), k);
-  G.setAttribute('position', at(pos, 3)); G.setAttribute('normal', at(nor, 3)); G.setAttribute('color', at(cou, 3)); G.setIndex(new THREE.BufferAttribute(idx.slice(0, q * 9), 1));
-  const M = deuxFaces(mat('#fff', { vertexColors: true, side: THREE.DoubleSide, roughness: 0.78, det: false }));
+  const G = new THREE.BufferGeometry(), at = (T, k) => new THREE.BufferAttribute(T.slice(0, q * 6 * k), k);
+  G.setAttribute('position', at(pos, 3)); G.setAttribute('normal', at(nor, 3)); G.setAttribute('color', at(cou, 3)); G.setAttribute('aBrin', at(brin, 3)); G.setIndex(new THREE.BufferAttribute(idx.slice(0, q * 12), 1));
+  const M = brins(deuxFaces(mat('#fff', { vertexColors: true, side: THREE.DoubleSide, roughness: 0.78, det: false })));
   let R;
   if (si) { G.setAttribute('skinIndex', at(JI, 4)); G.setAttribute('skinWeight', at(JW, 4)); R = new THREE.SkinnedMesh(G, M); R.frustumCulled = false; R.bind(m.skeleton, m.bindMatrix); } else R = new THREE.Mesh(G, M);
   R.position.copy(m.position); R.quaternion.copy(m.quaternion); R.scale.copy(m.scale); R.castShadow = false; R.receiveShadow = true;
