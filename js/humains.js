@@ -25,7 +25,7 @@ function main3(peau, tenu, long) {
   return sculpter(F, { n: 54, motif: (c, x, y, z) => { const k = 1 + 0.3 * lisse(-0.002, -0.012, z) * lisse(-0.01, -0.03, y) + 0.06 * bruit(x * 160, y * 160, z * 160); return c.map((v) => v * k); } });
 }
 
-// Un pied : la cheville à l'origine, le gros orteil vers -z ; `singe` écarte et allonge le gros orteil.
+// Un pied : la cheville à l'origine, le gros orteil vers -z ; `singe` écarte le gros orteil et allonge les autres.
 function pied3(peau, singe) {
   const y = -0.036, F = [cap([0, 0.02, 0], [-0.004, -0.008, 0], 0.0195, 0.021, peau, { k: 0.014 }), ell([-0.024, y + 0.018, 0.001], [0.022, 0.018, 0.019], peau, { k: 0.016 }), cap([0.0, -0.012, 0], [0.056, y + 0.015, -0.002], 0.02, 0.014, peau, { k: 0.02 }), ell([0.062, y + 0.012, 0.002], [0.026, 0.0125, 0.029], peau, { k: 0.014 }), cap([-0.02, y + 0.013, 0.012], [0.055, y + 0.011, 0.02], 0.013, 0.011, peau, { k: 0.012 })];
   F.push(cap([0.07, y + 0.012, -0.018 - 0.006 * singe], [0.102 - 0.012 * singe, y + 0.0105, -0.02 - 0.022 * singe], 0.0115, 0.0098, peau, { k: 0.005 }));
@@ -34,9 +34,9 @@ function pied3(peau, singe) {
 }
 
 export function hominine({
-  h = 2.6, jambe = 0.47, bras = 0.4, penche = 0.05, crane = 1, front = 0.5, museau = 0.3, large = 1,
+  h = 2.6, jambe = 0.47, bras = 0.4, penche = 0.05, crane = 1, front = 0.5, museau = 0.3, allonge = 0, neandertal = 0, large = 1,
   peau = '#8a5a3c', poil = '#3a2a20', velu = 0, habit = null, levres = null, iris = '#4a2a16', cheveux = 0.6, barbe = false,
-  pose = 'marche', main = null, pagne = null, fourrure = false,
+  pose = 'marche', main = null, pagne = null, fourrure = false, prehensile = 0,
 } = {}) {
   const F = [], L = jambe, z0 = 0.054 * large, pattes = [], os = [], assis = pose === 'accroupi', singe = lisse(0.35, 1, museau);
   // Sous le pelage, la peau prend la couleur du poil.
@@ -92,12 +92,12 @@ export function hominine({
     ...[1, -1].flatMap((s) => { const [E, co, ma] = bouts[s]; return [{ nom: `bras${s}`, de: 'tronc', p: E, b: co, r: 0.03, cote: s }, { nom: `avant${s}`, de: `bras${s}`, p: co, b: ma, r: 0.022, cote: s }]; }), ...os], { doux: 0.038, pattes, foulee: 0.6, leve: 0.05 });
   const g = groupe(S.corps), paume = '#' + new THREE.Color(peau).multiplyScalar(0.94).getHexString();
   // Mains et pieds, l'un étant le reflet de l'autre.
-  const relache = main3(paume, false, 1 + 0.22 * singe), prise = main ? main3(paume, true, 1 + 0.12 * singe) : relache, plante = pied3(paume, singe);
+  const relache = main3(paume, false, 1 + 0.22 * singe), prise = main ? main3(paume, true, 1 + 0.12 * singe) : relache, plante = pied3(paume, prehensile);
   [1, -1].forEach((s) => {
     const m = maille(s > 0 ? prise : relache, cuir, { p: bouts[s][2], r: [-s * ECART, 0, 0], s: [1, 1, s] }); S.lier(`avant${s}`, m);
     S.lier(`pied${s}`, maille(plante, cuir, { p: S.socles[`pied${s}`], s: [1, 1, s] }));
   });
-  const T3 = tete({ front, museau, peau, poil, velu, levres, cheveux, barbe, iris }); T3.scale.setScalar(0.152 * q); T3.position.set(t[0] - 0.006, t[1] - 0.004, 0); T3.rotation.z = -0.02; S.lier('tete', T3);
+  const T3 = tete({ front, museau, allonge, neandertal, peau, poil, velu, levres, cheveux, barbe, iris }); T3.scale.setScalar(0.152 * q); T3.position.set(t[0] - 0.006, t[1] - 0.004, 0); T3.rotation.z = -0.02; S.lier('tete', T3);
   // Pelage : dense chez les plus anciens, puis de plus en plus rare.
   if (velu > 0.05 && !habit) {
     const dos = (x, y) => (x - hanche[0]) * dir[1] - (y - hanche[1]) * dir[0];

@@ -12,14 +12,14 @@ export default {
     {
       id: 'pierre-taillee', chapitre: 'inv-origines', t: 3.3e6, date: "Il y a 3,3 millions d'années", titre: 'La pierre taillée',
       texte: "Au Kenya, bien avant le genre Homo, quelqu'un frappe une pierre contre une autre. Des éclats coupants sautent. Ils servent à trancher et à racler : c'est le premier outil connu, et l'idée de fabriquer.",
-      note: "On ignore qui les a taillés. Kenyanthropus, dont on a trouvé des fossiles tout près, est l'un des suspects.",
+      note: "On ignore qui les a taillés. Kenyanthropus, dont on a trouvé des fossiles tout près, est l'un des suspects. Peau et pelage sont supposés.",
       source: ['Smithsonian Magazine, les outils de Lomekwi', 'https://www.smithsonianmag.com/science-nature/oldest-known-stone-tools-unearthed-kenya-180955341/'],
       ciel: ['#c9905c', '#f1d6ac'], encre: '#40210f', scene: 'lomekwi',
     },
     {
       id: 'maitrise-feu', chapitre: 'inv-origines', t: 400e3, date: 'Il y a 400 000 ans', titre: 'Le feu à volonté',
       texte: "Frapper du silex contre de la pyrite, et l'étincelle jaillit. Le feu cuit les aliments, chauffe, éclaire et éloigne les bêtes. Plus tard, il durcira l'argile et fera fondre les métaux : presque toutes les inventions suivantes en dépendent.",
-      note: "Plus ancienne preuve d'un feu allumé exprès, à Barnham, en Angleterre. Les humains utilisaient déjà des feux naturels depuis plus d'un million d'années.",
+      note: "Plus ancienne preuve d'un feu allumé exprès, à Barnham, en Angleterre. Les humains utilisaient déjà des feux naturels depuis plus d'un million d'années. Peau, poils et vêtements sont supposés.",
       source: ['University College London, 2025', 'https://www.ucl.ac.uk/news/2025/dec/british-discovery-shows-humans-made-fire-350000-earlier-thought'],
       ciel: ['#1c2f45', '#0d1826'], encre: '#fbeede', scene: 'feu',
     },

@@ -15,7 +15,7 @@ S.spy = () => {
   // Falaise calcaire et entrée de la grotte
   const roc = sculpter([ell([0, 0.5, 0], [1.75, 1.25, 0.75], '#a8a194', { k: 0.2 }), ell([-1.0, 0.95, -0.1], [0.75, 0.95, 0.6], '#b5ad9c', { k: 0.2 }), ell([0.95, 1.05, -0.1], [0.8, 0.8, 0.6], '#9c968a', { k: 0.2 }), ell([0.1, 1.5, -0.15], [1.1, 0.5, 0.6], '#b0a998', { k: 0.2 }), ell([0.05, 0.2, 0.62], [0.62, 0.72, 0.75], '#3a332c', { creux: 1, k: 0.08 })], { n: 120, motif: (c, x, y, z) => { const k = 1 + 0.28 * bruit(x * 2.2, y * 7, z * 2.2) + 0.15 * bruit(x * 9, y * 9, z * 9); return c.map((v) => v * k); } });
   G.add(maille(roc, mat('#fff', { vertexColors: true, roughness: 1 }), { p: [-0.35, -1.2, -1.15] }));
-  const P = { jambe: 0.45, bras: 0.38, crane: 1.1, front: 0.95, museau: 0.32, peau: '#c99a7a', poil: '#7a3f22', cheveux: 1.2, large: 1.22, habit: '#6b4a34', fourrure: true };
+  const P = { jambe: 0.45, bras: 0.38, crane: 1.1, front: 0.6, museau: 0, allonge: 1, neandertal: 1, peau: '#c99a7a', poil: '#7a3f22', cheveux: 1.2, large: 1.22, habit: '#6b4a34', fourrure: true };
   const a = poser(hominine({ ...P, h: 1.55, barbe: true, main: 'lance' }), s, 0.55, 0.75, -0.35), f = poser(hominine({ ...P, h: 1.45, poil: '#4a2c1c', cheveux: 1.6, habit: '#8a6a48', pose: 'accroupi' }), s, -0.95, 0.55, 0.1);
   const L = a.mains[1]; a.prendre(1, maille(new THREE.CylinderGeometry(0.008, 0.01, 1.15, 8), mat('#7a5a3a'), { p: [L[0], 0.62, L[2]], r: [0, 0, -0.06] })); G.add(a, f);
   // Mammouth laineux
