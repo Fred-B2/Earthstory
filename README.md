@@ -55,7 +55,7 @@ Dans le dépôt : **Settings → Pages → Deploy from a branch**, choisir `main
 | `js/sculpture.js`, `js/kit.js` | Les outils de modelage : animaux, planètes, socles, particules |
 | `js/app.js` | Le moteur 3D, la frise et les gestes |
 
-Tous les modèles sont générés par le code : il n'y a aucun fichier 3D à télécharger. Ce sont des illustrations. Les couleurs des animaux disparus, notamment, sont imaginées. Les monuments sont simplifiés.
+Tous les modèles sont générés par le code : il n'y a aucun fichier 3D à télécharger. Ce sont des illustrations. Les couleurs des animaux disparus, notamment, sont imaginées, comme la peau, les poils et les vêtements des humains préhistoriques. Les monuments sont simplifiés.
 
 ## Crédits
 

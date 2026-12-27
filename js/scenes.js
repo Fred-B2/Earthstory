@@ -577,7 +577,7 @@ const vivant = (o, n = 0, k = 1) => (t) => o.animer(t, { regard: regard(t, n, k)
 
 S.toumai = () => {
   const s = socle({ dessus: '#93a055', dessus2: '#b09a5c', flanc: '#7a5a3c', relief: 0.12 }), G = groupe(s);
-  const h = poser(hominine({ h: 2.35, jambe: 0.4, bras: 0.5, penche: 0.32, crane: 0.82, front: 1.5, museau: 1.1, peau: '#5a3b2e', poil: '#46301f', velu: 1, cheveux: 0.3, large: 1.12 }), s, 0.35, 0.55, -0.55); G.add(h);
+  const h = poser(hominine({ h: 2.35, jambe: 0.4, bras: 0.5, penche: 0.32, crane: 0.82, front: 1.5, museau: 1.1, peau: '#5a3b2e', poil: '#46301f', velu: 1, cheveux: 0.3, large: 1.12, prehensile: 1 }), s, 0.35, 0.55, -0.55); G.add(h);
   const a = arbreRond(3.0); a.position.set(-1.25, s.h(-1.25, -0.5), -0.55); const b = arbreRond(2.2, ['#6b9440', '#86a84e']); b.position.set(1.55, s.h(1.55, -1.1), -1.1); G.add(a, b);
   const e = herbe(s, 420, ['#a8b45a', '#c4bd6c', '#87a04a'], [0.4, 2.4], 0.3), w = eau(-1.12, 0.62, '#5f9ab0', 0.85); w.position.set(1.5, s.h(1.5, 1.2) + 0.07, 1.15); w.scale.set(1, 1, 0.7); G.add(e, w, pierres(s, 12, '#a08a68', [1.2, 2.3], [0.05, 0.16]));
   return { g: G, R: 2.35, cy: 0.1, tangage: 0.14, jour: SAV, maj: tout(e, promener(h, s, [[0.95, 0.25], [0.3, 1.25], [-0.95, 1.3], [-1.75, 0.5], [-0.45, 0.05]], { haltes: [[0.06, 3.2], [0.55, 2.6]], halte: (p, k, t) => (p.i ? { plie: 0.35 * k, gestes: { 1: [0.5, 0.75 + 0.12 * Math.sin(t * 3), 0, k] }, regard: [0.2 * k, -0.35 * k] } : {}) })) };
@@ -621,7 +621,7 @@ S.erectus = () => {
 
 S.feu = () => {
   const s = socle({ dessus: '#5a5a48', dessus2: '#4a4a3c', flanc: '#2c2c30', relief: 0.1 }), G = groupe(s);
-  const P = { jambe: 0.45, bras: 0.38, crane: 1.1, front: 0.95, museau: 0.32, peau: '#c08a68', poil: '#6b3a20', cheveux: 1.1, barbe: true, pose: 'accroupi', large: 1.22, habit: '#5c4432', fourrure: true, penche: 0.38 };
+  const P = { jambe: 0.45, bras: 0.38, crane: 1.1, front: 0.6, museau: 0, allonge: 1, neandertal: 1, peau: '#c08a68', poil: '#6b3a20', cheveux: 1.1, barbe: true, pose: 'accroupi', large: 1.22, habit: '#5c4432', fourrure: true, penche: 0.38 };
   const a = poser(hominine({ ...P, h: 3.0 }), s, -1.32, 0.25, -0.1), b = poser(hominine({ ...P, h: 2.8, barbe: false, poil: '#4a2a1c', cheveux: 1.5, large: 1.12, peau: '#b67f5e' }), s, 1.36, 0.1, Math.PI + 0.15); G.add(a, b);
   const bo = mat('#4a3020', { roughness: 1 }), fx = 0.03, fz = 0.45, fy = s.h(fx, fz); for (let i = 0; i < 7; i++) { const r = i / 7 * TAU; G.add(maille(new THREE.CylinderGeometry(0.045, 0.055, 0.75, 9), bo, { p: [fx + Math.cos(r) * 0.17, fy + 0.15, fz + Math.sin(r) * 0.17], r: [Math.sin(r) * -0.95, 0, Math.cos(r) * 0.95] })); }
   for (let i = 0; i < 11; i++) { const r = i / 11 * TAU; G.add(maille(caillou(0.12, 2), mat('#7a766c', { roughness: 1 }), { p: [fx + Math.cos(r) * 0.52, fy + 0.03, fz + Math.sin(r) * 0.52], s: [1, 0.75, 1] })); }
@@ -639,9 +639,9 @@ S.feu = () => {
 S.sapiens = () => {
   const s = socle({ dessus: '#cf9a62', dessus2: '#b98550', flanc: '#8a5234', relief: 0.1 }), G = groupe(s);
   const P = { jambe: 0.48, bras: 0.37, crane: 1.06, museau: 0, penche: 0.0, velu: 0 };
-  const a = poser(hominine({ ...P, h: 2.75, front: 0.4, peau: '#7a4a30', poil: '#17100c', cheveux: 0.7, barbe: true, main: 'lance', pose: 'debout', habit: '#d9b98a' }), s, 0.75, 0.25, -0.65);
-  const b = poser(hominine({ ...P, h: 2.55, front: 0.15, peau: '#8a5636', poil: '#1c120d', cheveux: 1.6, pose: 'debout', habit: '#8f3b24' }), s, -0.35, 0.35, -0.4);
-  const c = poser(hominine({ ...P, h: 1.65, front: 0, crane: 1.28, jambe: 0.45, peau: '#80502f', poil: '#17100c', cheveux: 0.8, pose: 'marche', habit: '#e6cfa2' }), s, 0.15, 1.05, -0.3);
+  const a = poser(hominine({ ...P, h: 2.75, front: 0.6, allonge: 0.7, peau: '#7a4a30', poil: '#17100c', cheveux: 0.7, barbe: true, main: 'lance', pose: 'debout', habit: '#d9b98a' }), s, 0.75, 0.25, -0.65);
+  const b = poser(hominine({ ...P, h: 2.55, front: 0.4, allonge: 0.7, peau: '#8a5636', poil: '#1c120d', cheveux: 1.6, pose: 'debout', habit: '#8f3b24' }), s, -0.35, 0.35, -0.4);
+  const c = poser(hominine({ ...P, h: 1.65, front: 0, allonge: 0.4, crane: 1.28, jambe: 0.45, peau: '#80502f', poil: '#17100c', cheveux: 0.8, pose: 'marche', habit: '#e6cfa2' }), s, 0.15, 1.05, -0.3);
   const m = a.mains[1], l = groupe(maille(new THREE.CylinderGeometry(0.0065, 0.0075, 1.12, 8), mat('#7a5638')), maille(new THREE.ConeGeometry(0.02, 0.085, 4), mat('#c9c6bb', { flatShading: true, roughness: 0.4 }), { p: [0, 0.6, 0], s: [1, 1, 0.4] })); l.position.set(m[0] + 0.012, 0.6, m[2]); a.prendre(1, l);
   G.add(a, b, c);
   // Entrée de grotte

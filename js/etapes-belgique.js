@@ -11,7 +11,7 @@ export default {
     {
       id: 'spy', chapitre: 'be-origines', t: 42000, date: 'Il y a plus de 40 000 ans', titre: 'Les Néandertaliens de Spy',
       texte: "Près de Namur, la grotte de Spy abrite des Néandertaliens. Ils chassent le grand gibier dans un paysage froid et ouvert. Leurs os, découverts en 1886, ont aidé à prouver qu'une autre humanité avait existé.",
-      note: "Des datations publiées en 2021 situent leur disparition de la région entre 44 200 et 40 600 ans.",
+      note: "Des datations publiées en 2021 situent leur disparition de la région entre 44 200 et 40 600 ans. Peau, poils et vêtements sont supposés.",
       source: ['Institut royal des Sciences naturelles de Belgique', 'https://www.naturalsciences.be/en/science/archives/2021/neanderthals-disappeared-from-belgium-thousands-of-years-earlier-than-thought'],
       ciel: ['#a9c4cf', '#e6ece6'], encre: '#1c2c33', scene: 'spy',
     },

@@ -62,30 +62,35 @@ function teteAncienne({ museau, peau, poil, velu, cheveux, iris, barbe }) {
   return G;
 }
 
-export function tete({ front = 0.1, museau = 0, peau = '#8a5a3c', poil = '#1c120d', velu = 0, levres = null, cheveux = 1, barbe = false, iris = '#4a2a16' } = {}) {
+// `allonge` : crâne long et bas, front fuyant (1 : Néandertal). `neandertal` : grand nez large, milieu du visage avancé,
+// double bourrelet au-dessus des yeux, chignon à l'arrière du crâne et pas de menton.
+export function tete({ front = 0.1, museau = 0, allonge = 0, neandertal = 0, peau = '#8a5a3c', poil = '#1c120d', velu = 0, levres = null, cheveux = 1, barbe = false, iris = '#4a2a16' } = {}) {
   if (museau >= 0.4) return teteAncienne({ museau, peau, poil, velu, cheveux, iris, barbe });
   const u = Math.min(1.1, museau), f = Math.max(0, front - 0.15), s = 1 - Math.min(1, u), F = [], S = '#' + new THREE.Color(peau).multiplyScalar(0.62).getHexString();
-  const L = levres || '#' + new THREE.Color(peau).lerp(new THREE.Color('#a03a3a'), 0.3).multiplyScalar(0.86).getHexString(), M = 0.24 * u, add = (...q) => F.push(...q);
+  const L = levres || '#' + new THREE.Color(peau).lerp(new THREE.Color('#a03a3a'), 0.3).multiplyScalar(0.86).getHexString(), M = 0.24 * u, A = allonge, N = neandertal, add = (...q) => F.push(...q);
   // Crâne, front, tempes
-  add(ell([-0.075 - 0.02 * u, 0.14 - 0.05 * u, 0], [0.41, 0.36 - 0.06 * u, 0.315], peau, { k: 0.05 }), ell([0.09 - 0.04 * u, 0.14 - 0.06 * u, 0], [0.245, 0.27 - 0.07 * u, 0.255], peau, { k: 0.08 }));
+  add(ell([-0.075 - 0.02 * u - 0.07 * A, 0.14 - 0.05 * u - 0.045 * A, 0], [0.41 + 0.045 * A, 0.36 - 0.06 * u - 0.075 * A, 0.315 + 0.012 * A], peau, { k: 0.05 }), ell([0.09 - 0.04 * u - 0.05 * A, 0.14 - 0.06 * u - 0.05 * A, 0], [0.245, 0.27 - 0.07 * u - 0.07 * A, 0.255], peau, { k: 0.08 }));
+  if (N) add(ell([-0.5, 0.05, 0], [0.1, 0.1, 0.16], peau, { k: 0.1 }));
   // Face, pommettes, mâchoire, menton
   add(ell([0.12, -0.16, 0], [0.225, 0.29, 0.24], peau, { k: 0.08 }), ell([0.2, -0.125, 0.155], [0.07, 0.06, 0.07], peau, { m: 1, k: 0.09 }));
-  add(cap([0.01, -0.25, 0.165], [0.22, -0.4, 0.05], 0.075, 0.075, peau, { m: 1, k: 0.09 }), ell([0.27 + 0.1 * u, -0.41 + 0.03 * u, 0], [0.07, 0.06, 0.08 + 0.03 * u], peau, { k: 0.06 }));
+  add(cap([0.01, -0.25, 0.165], [0.22, -0.4, 0.05], 0.075, 0.075, peau, { m: 1, k: 0.09 }), ell([0.27 + 0.1 * u - 0.06 * N, -0.41 + 0.03 * u + 0.01 * N, 0], [0.07, 0.06, 0.08 + 0.03 * u + 0.03 * N], peau, { k: 0.06 }));
+  if (N) add(ell([0.27, -0.14, 0], [0.115, 0.17, 0.13], peau, { k: 0.08 }));
   if (u > 0.05) add(cap([0.16, -0.25, 0], [0.25 + M * 0.9, -0.28, 0], 0.17, 0.13 + 0.02 * u, peau, { k: 0.1 }));
-  add(ell([0.255 + M, -0.26, 0], [0.105, 0.1, 0.125], peau, { k: 0.06 }));
+  add(ell([0.255 + M + 0.025 * N, -0.26, 0], [0.105, 0.1, 0.125], peau, { k: 0.06 }));
   // Arcade sourcilière, plus forte chez les espèces anciennes
   add(cap([0.3 + 0.03 * f, 0.075, 0.045], [0.235 + 0.03 * f, 0.085, 0.2], 0.026 + 0.026 * f, 0.022 + 0.022 * f, peau, { m: 1, k: 0.05 }));
+  if (N) add(cap([0.33, 0.085, 0.025], [0.325, 0.118, 0.11], 0.036, 0.042, peau, { m: 1, k: 0.03 }), cap([0.325, 0.118, 0.11], [0.235, 0.08, 0.225], 0.042, 0.032, peau, { m: 1, k: 0.03 }));
   // Orbites
   add(ell([0.375, -0.005, 0.12], [0.09, 0.05, 0.078], peau, { creux: 1, m: 1, k: 0.05 }));
   // Nez
-  const nx = 0.05 * u;
-  add(cap([0.315, 0.045, 0], [0.375 + 0.02 * s + nx, -0.125, 0], 0.026, 0.034, peau, { k: 0.045 }), ell([0.39 + 0.025 * s + nx, -0.14, 0], [0.036 + 0.01 * s, 0.034, 0.044], peau, { k: 0.02 }), ell([0.362 + 0.01 * s + nx, -0.152, 0.043], [0.036, 0.028, 0.026 + 0.008 * u], peau, { m: 1, k: 0.016 }));
-  add(ell([0.385 + 0.015 * s + nx, -0.18, 0.026], [0.019, 0.012, 0.012], '#2a130d', { creux: 1, m: 1, k: 0.006 }));
+  const nx = 0.05 * u + 0.062 * N;
+  add(cap([0.315 + 0.02 * N, 0.045, 0], [0.375 + 0.02 * s + nx, -0.125, 0], 0.026 + 0.012 * N, 0.034 + 0.016 * N, peau, { k: 0.045 }), ell([0.39 + 0.025 * s + nx, -0.14, 0], [0.036 + 0.01 * s, 0.034 + 0.01 * N, 0.044 + 0.014 * N], peau, { k: 0.02 }), ell([0.362 + 0.01 * s + nx, -0.152, 0.043 + 0.03 * N], [0.036 + 0.012 * N, 0.028 + 0.01 * N, 0.026 + 0.008 * u + 0.014 * N], peau, { m: 1, k: 0.016 }));
+  add(ell([0.385 + 0.015 * s + nx, -0.18 - 0.008 * N, 0.026 + 0.012 * N], [0.019, 0.012, 0.012 + 0.006 * N], '#2a130d', { creux: 1, m: 1, k: 0.006 }));
   // Paupières : une coque sur l'œil, puis une fente en amande
   add(ell(OEIL, [BALLE + 0.012, BALLE + 0.006, BALLE + 0.01], peau, { m: 1, k: 0.02 }));
   add(ell([0.365, -0.008, 0.117], [0.075, 0.023, 0.058], S, { creux: 1, m: 1, k: 0.004 }));
   // Bouche : deux lèvres et la ligne entre elles
-  const bx = 0.36 + 0.02 * lisse(0, 0.15, u) + M, by = -0.265 - 0.02 * u, la = 0.08 + 0.05 * u, fine = 1 - 0.45 * u;
+  const bx = 0.36 + 0.02 * lisse(0, 0.15, u) + M + 0.028 * N, by = -0.265 - 0.02 * u, la = 0.08 + 0.05 * u, fine = 1 - 0.45 * u;
   add(cap([bx + 0.004, by + 0.018, 0.018], [bx - 0.045 - 0.02 * u, by + 0.002, la], 0.021 * fine, 0.008, L, { m: 1, k: 0.01 }), cap([bx, by - 0.024, 0], [bx - 0.04 - 0.02 * u, by - 0.006, la * 0.9], 0.026 * fine, 0.009, L, { m: 1, k: 0.01 }));
   add(cap([bx + 0.03, by - 0.002, 0], [bx - 0.028 - 0.02 * u, by - 0.001, la * 1.02], 0.009, 0.007, L, { creux: 1, m: 1, k: 0.007 }));
   // Oreilles
@@ -106,16 +111,16 @@ export function tete({ front = 0.1, museau = 0, peau = '#8a5a3c', poil = '#1c120
   const K = [], arc = (pts, r, o) => pts.slice(1).forEach((p, i) => K.push(cap(pts[i], p, r[i], r[i + 1], poil, { k: 0.004, ...o })));
   const cil = (z) => { const e = (z - 0.117) / 0.057, y = 0.0225 * Math.sqrt(Math.max(0, 1 - e * e)) - 0.006; return [OEIL[0] + Math.sqrt(Math.max(0, (BALLE + 0.0125) ** 2 - y * y - (z - OEIL[2]) ** 2)), y, z]; };
   arc([0.066, 0.085, 0.108, 0.13, 0.15, 0.17].map(cil), [0.004, 0.0065, 0.0075, 0.0075, 0.007, 0.004]);
-  const av = 0.026 * f; arc([[0.336 + av * 1.8, 0.078, 0.042], [0.337 + av * 1.8, 0.095, 0.09], [0.316 + av * 1.8, 0.102, 0.14], [0.268 + av * 1.8, 0.086, 0.195]], [0.012, 0.0165, 0.0145, 0.008]);
+  const av = 0.026 * f + 0.022 * N, ay = 0.02 * N; arc([[0.336 + av * 1.8, 0.078 + ay, 0.042], [0.337 + av * 1.8, 0.095 + ay, 0.09], [0.316 + av * 1.8, 0.102 + ay, 0.14], [0.268 + av * 1.8, 0.086 + ay, 0.195]], [0.012, 0.0165, 0.0145, 0.008]);
   const meche = (q, n, det) => maille(sculpter(q, { n, motif: (c, x, y, z) => { const k = 0.75 + 0.6 * Math.abs(bruit(x * 26, y * 11, z * 26)); return c.map((v) => v * k); } }), mat('#fff', { vertexColors: true, roughness: 0.9, det }));
   const cote = meche(K, 64, [0.3, 14, 0.2]), autre = cote.clone(); autre.scale.z = -1; G.add(cote, autre);
   if (barbe) { const B = meche([
-    cap([-0.01, -0.13, 0.225], [0.06, -0.3, 0.19], 0.03, 0.065, poil, { m: 1, k: 0.03 }), cap([0.06, -0.31, 0.18], [0.24, -0.43, 0.06], 0.07, 0.1, poil, { m: 1, k: 0.05 }), ell([0.27 + 0.08 * u, -0.46, 0], [0.11, 0.1, 0.12], poil, { k: 0.05 }),
+    cap([-0.01, -0.13, 0.225], [0.06, -0.3, 0.19], 0.03, 0.065, poil, { m: 1, k: 0.03 }), cap([0.06, -0.31, 0.18], [0.24 - 0.04 * N, -0.43, 0.06], 0.07, 0.1, poil, { m: 1, k: 0.05 }), ell([0.27 + 0.08 * u - 0.05 * N, -0.46, 0], [0.11, 0.1, 0.12], poil, { k: 0.05 }),
     cap([bx + 0.004, by + 0.052, 0.008], [bx - 0.04, by + 0.032, 0.09], 0.017, 0.02, poil, { m: 1, k: 0.012 }), cap([bx - 0.04, by + 0.032, 0.09], [bx - 0.1, by - 0.1, 0.13], 0.02, 0.04, poil, { m: 1, k: 0.03 }),
     ell([bx + 0.04, by - 0.006, 0], [0.09, 0.03, 0.062], poil, { creux: 1, k: 0.012 }),
   ], 64, [0.9, 12, 0.4]); G.add(B, pelage(B, { n: 2600, large: 0.009, leve: 0.4, fou: 0.55, couleur: poil, racine: 0.55, pointe: 1.3, long: (x, y, z) => (x > bx - 0.02 && y > by - 0.06 ? 0.035 : 0.075) * touffe(x, y, z, 16), sens: (x, y, z) => [0.25, -1, 0.1 * Math.sign(z)] })); }
   if (cheveux > 0) {
-    const H = [ell([-0.1 - 0.02 * u, 0.165 - 0.06 * u, 0], [0.42, 0.37 - 0.06 * u, 0.335], poil, { k: 0.03 }), cap([-0.2, 0.02, 0], [-0.2, -0.16 - 0.1 * Math.min(1.7, cheveux), 0], 0.26, 0.19, poil, { k: 0.06 })];
+    const H = [ell([-0.1 - 0.02 * u - 0.07 * A, 0.165 - 0.06 * u - 0.05 * A, 0], [0.42 + 0.045 * A + 0.02 * N, 0.37 - 0.06 * u - 0.075 * A, 0.335 + 0.012 * A], poil, { k: 0.03 }), cap([-0.2, 0.02, 0], [-0.2, -0.16 - 0.1 * Math.min(1.7, cheveux), 0], 0.26, 0.19, poil, { k: 0.06 })];
     if (cheveux > 1.3) H.push(cap([-0.15, 0.06, 0.15], [-0.2, -0.24 - 0.13 * cheveux, 0.13], 0.2, 0.13, poil, { m: 1, k: 0.09 }));
     // Dégager le visage et les oreilles
     H.push(ell([0.36, -0.13, 0], [0.34, 0.42 - 0.04 * u, 0.42], poil, { creux: 1, k: 0.02 }));
