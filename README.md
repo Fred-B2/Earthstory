@@ -15,6 +15,8 @@ Cinq lignes du temps en 3D, en français, qui s'ouvrent dans le navigateur (tél
 
 Chaque étape se tourne au doigt ou à la souris et cite une source.
 
+Pour voyager vite, appuyer sur la barre du temps et glisser : une bulle annonce l'étape, la scène s'ouvre au lâcher.
+
 ## Lancer l'application
 
 Aucune installation ni compilation. Il faut seulement un petit serveur local, car les navigateurs refusent les modules JavaScript ouverts directement depuis un fichier :

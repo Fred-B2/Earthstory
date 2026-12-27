@@ -114,6 +114,18 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: au
 #curseur::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--encre); border: 5px solid var(--bas); box-shadow: 0 0 0 2.5px var(--encre); }
 #curseur::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--encre); border: 5px solid var(--bas); box-shadow: 0 0 0 2.5px var(--encre); }
 #curseur::-moz-range-track { background: none; }
+/* Le doigt glisse sur toute la barre : js/app.js suit le geste, le curseur natif garde le clavier et VoiceOver. */
+#frise { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#app #curseur { pointer-events: none; }
+#rail, #reel { cursor: pointer; }
+#frise.glisse, #frise.glisse * { cursor: grabbing; }
+#frise.glisse #curseur::-webkit-slider-thumb { transform: scale(1.25); }
+#frise.glisse #curseur::-moz-range-thumb { transform: scale(1.25); }
+#frise.glisse #aiguille { transition: none; }
+#bulle { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 3; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 7px 14px 8px; border-radius: 14px; background: var(--encre); color: var(--bas); text-align: center; line-height: 1.2; pointer-events: none; }
+#bulle span, #bulle b { display: block; }
+#bulle span { font-size: 13.5px; }
+#bulle b { font-size: 17px; }
 
 #reel { position: relative; height: 8px; border-radius: 4px; background: var(--doux); margin: 2px 0 0; overflow: hidden; }
 #reel b { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--encre); opacity: .5; }

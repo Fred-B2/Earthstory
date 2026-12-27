@@ -280,6 +280,35 @@ const pas = (d) => { jouer(false); aller(demande + d); };
 $('avant').onclick = () => pas(-1);
 $('apres').onclick = () => pas(1);
 $('curseur').oninput = (e) => { jouer(false); aller(+e.target.value); };
+
+// Appuyer n'importe où sur la barre puis glisser : le curseur suit le doigt et une bulle annonce l'étape.
+// La scène ne se construit qu'au lâcher, sinon chaque étape survolée bloquerait le geste.
+const frise = $('frise'), bulle = $('bulle'); let glisse = null;
+function survoler(x) {
+  const r = $('rail').getBoundingClientRect(), dernier = ETAPES.length - 1;
+  const i = Math.round(borner((x - r.left - 11) / (r.width - 22), 0, 1) * dernier);
+  if (i === glisse.i) return;
+  glisse.i = i; reperes(i);
+  bulle.firstElementChild.textContent = fine(ETAPES[i].date); bulle.lastElementChild.textContent = fine(ETAPES[i].titre); bulle.hidden = false;
+  const l = bulle.offsetWidth, centre = r.left + 11 + (r.width - 22) * i / dernier;
+  bulle.style.transform = `translateX(${borner(centre - l / 2, 12, innerWidth - l - 12) - r.left}px)`;
+}
+function finir(e, garder) {
+  if (glisse?.id !== e.pointerId) return;
+  const { i } = glisse; glisse = null; bulle.hidden = true; frise.classList.remove('glisse');
+  if (garder) aller(i); else reperes(demande);
+}
+frise.addEventListener('pointerdown', (e) => {
+  if (glisse || e.button || e.target.closest('button')) return;
+  if (e.clientY < $('rail').getBoundingClientRect().top || e.clientY > $('reel').getBoundingClientRect().bottom + 8) return;
+  jouer(false); glisse = { id: e.pointerId, i: -1 }; frise.classList.add('glisse');
+  try { frise.setPointerCapture(e.pointerId); } catch { /* déjà relâché */ }
+  survoler(e.clientX);
+});
+frise.addEventListener('pointermove', (e) => { if (glisse?.id === e.pointerId) survoler(e.clientX); });
+frise.addEventListener('pointerup', (e) => finir(e, true));
+frise.addEventListener('pointercancel', (e) => finir(e, false));
+
 $('lecture').onclick = () => jouer(!lecture);
 $('ouvrir').onclick = () => { $('liste').showModal(); document.querySelector('#liste-corps [aria-current]')?.scrollIntoView({ block: 'center' }); };
 $('fermer').onclick = () => $('liste').close();
