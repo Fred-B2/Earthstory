@@ -9,11 +9,13 @@ import SCENES, { construire } from './scenes.js';
 import './globe.js';
 import './belgique.js';
 import './france.js';
+import './inventions.js';
+import './inventions-modernes.js';
 import './portrait.js';
 
 const $ = (id) => document.getElementById(id);
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
-const DUREE = 9000;
+const DUREE = 9; // secondes par étape en lecture automatique, sauf si l'étape donne sa propre `duree`
 
 // L'onglet affiché : ses étapes, ses chapitres, son point de départ dans le temps.
 let onglet, ETAPES, CHAPITRES, DEBUT, debuts;
@@ -208,7 +210,7 @@ function aller(i, { net = false } = {}) {
 }
 
 let lecture = false, minuterie = 0;
-function programmer() { clearTimeout(minuterie); if (lecture) minuterie = setTimeout(() => (demande < ETAPES.length - 1 ? aller(demande + 1) : jouer(false)), DUREE); }
+function programmer() { clearTimeout(minuterie); if (lecture) minuterie = setTimeout(() => (demande < ETAPES.length - 1 ? aller(demande + 1) : jouer(false)), 1000 * (ETAPES[demande].duree || DUREE)); }
 function jouer(v) {
   lecture = v; if (v && demande === ETAPES.length - 1) aller(0);
   $('lecture').setAttribute('aria-pressed', v); $('lecture').querySelector('span').textContent = v ? 'Pause' : 'Lecture';
@@ -249,7 +251,7 @@ $('onglets').append(...ONGLETS.filter((o) => !o.dans).map((o) => { const b = doc
 
 /* ---------- Recherche ---------- */
 
-const IDEES = ['Dinosaures', 'Napoléon', '1789', 'Pangée', 'Bruxelles', 'Premiers humains'];
+const IDEES = ['Dinosaures', 'Napoléon', '1789', 'Pangée', 'Bruxelles', 'Premiers humains', 'Électricité'];
 const marquer = (texte, mots) => surligner(fine(texte), mots).map(([t, oui]) => { if (!oui) return t; const m = document.createElement('mark'); m.textContent = t; return m; });
 function fouiller() {
   const q = $('saisie').value.trim(), { mots, resultats, proche } = chercher(q), n = resultats.length;

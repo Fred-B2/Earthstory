@@ -55,7 +55,7 @@ button:disabled { opacity: .3; cursor: default; background: none; }
 
 header { display: flex; flex-wrap: wrap; align-items: center; padding: 6px calc(var(--marge) - 8px) 0 var(--marge); }
 #onglets { order: 1; flex: 1 0 100%; display: flex; justify-content: space-between; gap: 2px; margin: 0 8px 0 -10px; }
-#onglets button { min-height: 40px; padding: 0 12px; font-size: 15.5px; flex: 0 1 auto; white-space: nowrap; }
+#onglets button { min-height: 40px; padding: 0 min(12px, 2vw); font-size: clamp(12.5px, 3.75vw, 15.5px); flex: 0 1 auto; white-space: nowrap; }
 #onglets button[aria-current] { background: var(--encre); color: var(--bas); }
 #volets { order: 2; display: flex; width: fit-content; margin: 6px auto -44px; padding: 3px; border-radius: 99px; background: var(--doux); position: relative; z-index: 2; }
 #volets[hidden] { display: none; }
@@ -170,7 +170,7 @@ mark { background: var(--encre); color: var(--bas); border-radius: 3px; padding:
   #texte { font-size: 18px; }
   #note { margin-top: 14px; font-size: 15px; }
 }
-@media (min-width: 860px) and (max-width: 1180px) and (min-aspect-ratio: 1/1) { h1 { min-width: 0; } header button span { display: none; } #onglets { gap: 0; } #onglets button { padding: 0 9px; } #volets button { padding: 0 10px; } #lecture, #chercher, #ouvrir { padding: 0 9px; } }
+@media (min-width: 860px) and (max-width: 1300px) and (min-aspect-ratio: 1/1) { h1 { min-width: 0; } header button span { display: none; } #onglets { gap: 0; } #onglets button { padding: 0 9px; } #volets button { padding: 0 10px; } #lecture, #chercher, #ouvrir { padding: 0 9px; } }
 /* Panneau étroit et bas, ou téléphone couché : même principe, plus serré. */
 @media (min-width: 600px) and (max-width: 859px) and (max-height: 760px), (min-width: 600px) and (max-height: 520px) {
   #app { grid-template: auto minmax(0, 1fr) auto / minmax(0, 46%) minmax(0, 1fr); }
@@ -182,6 +182,8 @@ mark { background: var(--encre); color: var(--bas); border-radius: 3px; padding:
   h1 { margin-right: 0; }
 }
 @media (min-width: 780px) and (max-height: 520px) { header button span { display: none; } #onglets { gap: 0; } #onglets button { padding: 0 9px; } #volets button { padding: 0 10px; } #lecture, #chercher, #ouvrir { padding: 0 9px; } #volets, .royaute #volets { order: 0; margin: 0 auto 0 8px; } #onglets:has(+ #volets:not([hidden])) { margin-right: 0; } }
+/* Cinq onglets et leurs volets sur une seule ligne. */
+@media (min-width: 780px) and (max-width: 960px) and (min-aspect-ratio: 1/1) { #onglets button, #volets button { padding: 0 6px; font-size: 14px; } }
 @media (max-height: 520px) { #chapitres { display: none; } #recit h2 { font-size: 26px; } #texte { font-size: 15px; } }
 /* Téléphone debout et peu haut : le portrait se range à droite du nom, le texte passe dessous. */
 @media (max-width: 599px) and (max-height: 750px) {
@@ -196,5 +198,5 @@ mark { background: var(--encre); color: var(--bas); border-radius: 3px; padding:
   .royaute #perte i { flex-basis: 46px; }
   .royaute #texte { clear: right; }
 }
-@media (max-width: 380px) { #onglets button { padding: 0 9px; font-size: 15px; } #recit, #texte { font-size: 15px; } header span { display: none; } }
+@media (max-width: 380px) { #recit, #texte { font-size: 15px; } header span { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
