@@ -5,7 +5,7 @@ import ONGLETS from './onglets.js';
 const VIDES = new Set('le la les l un une des du de d et en au aux a ou qui que quand'.split(' '));
 const ROMAINS = ['', 'ier', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii', 'xviii', 'xix', 'xx', 'xxi'];
 // Des mots courants qui en cherchent un autre dans les textes.
-const VOISINS = { homme: 'humain', humain: 'homo', singe: 'primate', meteorite: 'asteroide', comete: 'asteroide', roi: 'souverain' };
+const VOISINS = { homme: 'humain', humain: 'homo', singe: 'primate', meteorite: 'asteroide', comete: 'asteroide', roi: 'souverain', voiture: 'automobile', electricite: 'electrique', telescope: 'lunette', ia: 'intelligence', internet: 'web', satellite: 'spoutnik' };
 const AN = 2026;
 
 // Une lettre simple pour chaque lettre du texte d'origine : les positions restent les mêmes, sauf pour œ et æ, traités à part.
@@ -29,7 +29,7 @@ const FICHES = ONGLETS.flatMap((o) => {
       onglet: o, i, etape: e, nom, titre, texte,
       // Ce qu'on fouille, du plus parlant au moins parlant.
       champs: [[12, decouper(titre)], [8, decouper(e.date)], [3, decouper(texte)], [2, decouper(`${nom} ${chapitre} ${e.genre === 'president' ? 'président république mandat' : e.regne ? 'roi souverain règne' : ''} ${e.crise ? 'extinction crise' : ''}`)]],
-      debut: hote.id === 'belgique' || hote.id === 'france' ? AN - e.t : null,
+      debut: ['belgique', 'france', 'inventions'].includes(hote.id) ? AN - e.t : null,
     };
   });
 });
