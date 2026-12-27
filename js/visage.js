@@ -16,6 +16,9 @@ function oeil(iris, sclere = '#e2d6c8') {
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
 }
 
+// Le bord de la paupière du haut, où sont plantés les cils.
+const CILS = [0.066, 0.085, 0.108, 0.13, 0.15, 0.17], cil = (z) => { const e = (z - 0.117) / 0.057, y = 0.0225 * Math.sqrt(Math.max(0, 1 - e * e)) - 0.006; return [OEIL[0] + Math.sqrt(Math.max(0, (BALLE + 0.0125) ** 2 - y * y - (z - OEIL[2]) ** 2)), y, z]; };
+
 // Tête des espèces anciennes : front fuyant, bourrelet au-dessus des yeux, face large et projetée, pas de menton.
 // a va de 0 (Homo erectus) à 1 (Toumaï).
 function teteAncienne({ museau, peau, poil, velu, cheveux, iris, barbe }) {
@@ -25,7 +28,7 @@ function teteAncienne({ museau, peau, poil, velu, cheveux, iris, barbe }) {
   add(cap([0.3 + 0.015 * a, 0.098, 0.03], [0.285, 0.112, 0.12], 0.038 + 0.01 * a, 0.042 + 0.01 * a, peau, { m: 1, k: 0.035 }), cap([0.285, 0.112, 0.12], [0.2, 0.085, 0.222], 0.042 + 0.01 * a, 0.03, peau, { m: 1, k: 0.03 }));
   // Face, pommettes, museau, mâchoire
   const cx = 0.235 + 0.13 * a, rx = 0.175 + 0.035 * a, rz = 0.165 + 0.012 * a, by = -0.29 + 0.005 * a;
-  add(ell([0.11, -0.13, 0], [0.205, 0.25, 0.225], peau, { k: 0.07 }), ell([0.215, -0.085, 0.165], [0.07, 0.055, 0.066], peau, { m: 1, k: 0.05 }), cap([0.19, -0.09, 0.2], [-0.02, -0.05, 0.255], 0.036, 0.024, peau, { m: 1, k: 0.08 }));
+  add(ell([0.11, -0.13, 0], [0.205, 0.25, 0.225], peau, { k: 0.07 }), ell([0.2, -0.095, 0.16], [0.07, 0.06, 0.066], peau, { m: 1, k: 0.09 }), cap([0.17, -0.09, 0.195], [-0.02, -0.05, 0.25], 0.034, 0.022, peau, { m: 1, k: 0.1 }));
   add(ell([cx, -0.235, 0], [rx, 0.125, rz], peau, { k: 0.07 }), ell([cx - 0.035, -0.365, 0], [rx - 0.005, 0.095, rz - 0.02], peau, { k: 0.05 }), cap([-0.03, -0.17, 0.2], [0.13 + 0.08 * a, -0.37, 0.115], 0.075, 0.07, peau, { m: 1, k: 0.08 }));
   // Orbites
   add(ell([0.365, 0.0, 0.108], [0.085, 0.046, 0.07], peau, { creux: 1, m: 1, k: 0.045 }));
@@ -38,7 +41,7 @@ function teteAncienne({ museau, peau, poil, velu, cheveux, iris, barbe }) {
   // Bouche : une longue ligne qui suit le museau, des lèvres minces
   const arc = (y, r, e, o) => { const n = 6, p = (i) => { const w = i / n * 1.12; return [cx + (rx + e) * Math.cos(w) - 0.012 * i / n, y - 0.018 * (i / n) ** 2, (rz + e) * Math.sin(w)]; }; for (let i = 0; i < n; i++) add(cap(p(i), p(i + 1), r * (1 - 0.09 * i), r * (1 - 0.09 * (i + 1)), o.c || peau, { m: 1, k: 0.012, ...o })); };
   const L = '#' + C.clone().lerp(new THREE.Color('#7a3a34'), 0.3).multiplyScalar(0.85).getHexString();
-  arc(by + 0.021, 0.022, -0.012, { c: L }); arc(by - 0.023, 0.025, -0.02, { c: L }); arc(by, 0.0085, 0.01, { c: teint(0.18), creux: 1, k: 0.007 });
+  arc(by + 0.018, 0.018, -0.01, { c: L }); arc(by - 0.019, 0.02, -0.015, { c: L }); arc(by, 0.0085, 0.006, { c: teint(0.18), creux: 1, k: 0.007 });
   // Rides : sous les yeux, autour du nez et du museau
   const ride = (p, q, r = 0.005) => add(cap(p, q, r, r * 0.6, teint(0.62), { creux: 1, m: 1, k: 0.013 }));
   ride([0.335, -0.052, 0.062], [0.292, -0.064, 0.165]); ride([nx - 0.02, -0.105, 0.098], [cx + rx * 0.62, -0.25, 0.158], 0.006); ride([0.352, 0.055, 0.0], [0.35, 0.06, 0.05], 0.006);
@@ -46,19 +49,20 @@ function teteAncienne({ museau, peau, poil, velu, cheveux, iris, barbe }) {
   const g = 1 + 0.35 * a;
   add(ell([-0.05, 0.0, 0.275], [0.06 * g, 0.092 * g, 0.03], peau, { m: 1, k: 0.02, rot: 0.15 }), ell([-0.036, 0.004, 0.306], [0.037 * g, 0.064 * g, 0.02], S, { creux: 1, m: 1, k: 0.012, rot: 0.15 }), cap([-0.16, -0.08, 0], [-0.17, -0.4, 0], 0.22, 0.21, peau, { k: 0.08 }));
   // Où commence le poil : le visage reste nu.
-  const nu = (x, y, z) => { const w = Math.abs(z), oreille = w > 0.27 && Math.abs(y) < 0.13 && x > -0.13 && x < 0.04; if (oreille) return 0; const bord = y > 0.1 ? 0.2 - 0.35 * (y - 0.1) + 0.03 * bruit(z * 12, y * 12, 3) : 0.06 + 0.16 * lisse(0, 0.1, y) - 0.05 * lisse(-0.1, -0.3, y) * (1 - a); return lisse(bord + 0.015, bord - 0.05, x); };
+  const nu = (x, y, z) => { const w = Math.abs(z), oreille = w > 0.27 && Math.abs(y) < 0.13 && x > -0.13 && x < 0.04; if (oreille) return 0; const bord = y > 0.1 ? 0.2 + 0.09 * (1 - a) * lisse(0.12, 0.22, y) - 0.35 * (y - 0.1) + 0.03 * bruit(z * 12, y * 12, 3) : 0.06 + 0.16 * lisse(0, 0.1, y) - 0.05 * lisse(-0.1, -0.3, y) * (1 - a); return lisse(bord + 0.015, bord - 0.05, x); };
   const pc = new THREE.Color(poil), sc = (c, x, y, z) => {
     let k = 1 + 0.07 * bruit(x * 9, y * 9, z * 9) + 0.06 * bruit(x * 40, y * 40, z * 40); const m = nu(x, y, z) * (y > 0.05 || velu > 0.5 ? 0.85 : 0), mu = 1 + 0.16 * lisse(0.25, 0.4, x) * lisse(-0.05, -0.2, y), or = 1 - 0.3 * Math.exp(-(((y - 0.01) / 0.05) ** 2 + ((Math.abs(z) - 0.11) / 0.08) ** 2)) * lisse(0.15, 0.3, x); k *= mu * or;
     return [pc.r, pc.g, pc.b].map((p, i) => (c[i] + (p * 0.6 - c[i]) * m) * k);
   };
-  const m = maille(sculpter(F, { n: 104, motif: sc }), mat('#fff', { vertexColors: true, roughness: 0.56, det: [0.16, 9, 0.08] })), G = groupe(m), yeux = oeil(iris, a > 0.2 ? '#6b4a34' : '#cdbba6'), my = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12 });
+  const m = maille(sculpter(F, { n: 112, motif: sc, net: true }), mat('#fff', { vertexColors: true, roughness: 0.56, det: [0.2, 15, 0.1] })), G = groupe(m), yeux = oeil(iris, a > 0.2 ? '#6b4a34' : '#cdbba6'), my = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12 });
   [1, -1].forEach((k) => G.add(maille(yeux, my, { p: [OEIL[0], OEIL[1], OEIL[2] * k], r: [0, -k * 0.09, -0.03], ombre: false })));
+  const Y = CILS.map(cil).slice(1).map((p, i) => cap(cil(CILS[i]), p, 0.0055, 0.0055, teint(0.22), { k: 0.004 })), cils = maille(sculpter(Y, { n: 48 }), mat('#fff', { vertexColors: true, roughness: 0.9 }), { ombre: false }), autres = cils.clone(); autres.scale.z = -1; G.add(cils, autres);
   const lc = 0.05 + 0.1 * cheveux, crepu = velu < 0.5;
   G.add(pelage(m, { n: 6500, large: crepu ? 0.011 : 0.013, leve: crepu ? 0.7 : 0.35, fou: crepu ? 0.9 : 0.3, couleur: poil, racine: 0.55, pointe: 1.45, courbe: 0.7,
     long: (x, y, z) => { const n = nu(x, y, z); if (n < 0.12) return 0; const joue = y < 0.05 && x > -0.12; return n * touffe(x, y, z, 14) * (joue ? (velu > 0.5 ? 0.13 : barbe ? 0.07 : 0) : y < -0.2 && crepu ? 0 : lc); },
     sens: (x, y, z) => (y < 0.06 ? [-0.7, -1, 0.35 * Math.sign(z)] : [-1, 0.1 - 1.2 * lisse(0.05, -0.35, x), 0.25 * Math.sign(z)]) }));
   // Quelques poils sur l'arcade et au menton
-  G.add(pelage(m, { n: Math.round(420 - 260 * a), large: 0.0065, leve: 0.45, fou: 0.35, couleur: poil, racine: 0.6, pointe: 1.1, long: (x, y, z) => (x > 0.22 && Math.abs(y - 0.125) < 0.022 && Math.abs(z) > 0.035 && Math.abs(z) < 0.2 ? 0.045 - 0.018 * a : x > 0.1 && y < -0.4 && velu > 0.2 ? 0.05 : 0), sens: (x, y, z) => (y > 0 ? [-0.2, 0.3, Math.sign(z)] : [0.2, -1, 0]) }));
+  G.add(pelage(m, { n: Math.round(560 - 300 * a), large: 0.0045, leve: 0.45, fou: 0.35, couleur: poil, racine: 0.6, pointe: 1.1, long: (x, y, z) => (x > 0.22 && Math.abs(y - 0.125) < 0.022 && Math.abs(z) > 0.035 && Math.abs(z) < 0.2 ? 0.03 - 0.006 * a : x > 0.1 && y < -0.4 && velu > 0.2 ? 0.05 : 0), sens: (x, y, z) => (y > 0 ? [-0.2, 0.3, Math.sign(z)] : [0.2, -1, 0]) }));
   return G;
 }
 
@@ -84,7 +88,7 @@ export function tete({ front = 0.1, museau = 0, allonge = 0, neandertal = 0, pea
   add(ell([0.375, -0.005, 0.12], [0.09, 0.05, 0.078], peau, { creux: 1, m: 1, k: 0.05 }));
   // Nez
   const nx = 0.05 * u + 0.062 * N;
-  add(cap([0.315 + 0.02 * N, 0.045, 0], [0.375 + 0.02 * s + nx, -0.125, 0], 0.026 + 0.012 * N, 0.034 + 0.016 * N, peau, { k: 0.045 }), ell([0.39 + 0.025 * s + nx, -0.14, 0], [0.036 + 0.01 * s, 0.034 + 0.01 * N, 0.044 + 0.014 * N], peau, { k: 0.02 }), ell([0.362 + 0.01 * s + nx, -0.152, 0.043 + 0.03 * N], [0.036 + 0.012 * N, 0.028 + 0.01 * N, 0.026 + 0.008 * u + 0.014 * N], peau, { m: 1, k: 0.016 }));
+  add(cap([0.315 + 0.02 * N, 0.045, 0], [0.375 + 0.02 * s + nx, -0.125, 0], 0.026 + 0.012 * N, 0.034 + 0.016 * N, peau, { k: 0.045 }), ell([0.39 + 0.025 * s + nx, -0.14, 0], [0.036 + 0.01 * s, 0.034 + 0.01 * N, 0.044 + 0.014 * N], peau, { k: 0.02 }), ell([0.362 + 0.01 * s + nx, -0.152, 0.043 + 0.03 * N], [0.036 + 0.012 * N, 0.028 + 0.01 * N, 0.026 + 0.008 * u + 0.014 * N], peau, { m: 1, k: 0.016 + 0.018 * N }));
   add(ell([0.385 + 0.015 * s + nx, -0.18 - 0.008 * N, 0.026 + 0.012 * N], [0.019, 0.012, 0.012 + 0.006 * N], '#2a130d', { creux: 1, m: 1, k: 0.006 }));
   // Paupières : une coque sur l'œil, puis une fente en amande
   add(ell(OEIL, [BALLE + 0.012, BALLE + 0.006, BALLE + 0.01], peau, { m: 1, k: 0.02 }));
@@ -104,14 +108,16 @@ export function tete({ front = 0.1, museau = 0, allonge = 0, neandertal = 0, pea
     const h = Math.abs(z) < la * 1.12 && x > bx - 0.09 ? Math.exp(-(((y - by + 0.001 + 0.02 * (z / la) ** 2 * 0.3) / 0.0085) ** 2)) : 0; k *= 1 - 0.72 * h;
     return [r * k * (1 + 0.12 * joue), v * k * (1 - 0.05 * joue), b * k * (1 - 0.04 * joue)];
   };
-  const G = groupe(maille(sculpter(F, { n: 104, motif: sc }), mat('#fff', { vertexColors: true, roughness: 0.58, det: [0.12, 9, 0.06] })));
+  const visage = maille(sculpter(F, { n: 112, motif: sc, net: true }), mat('#fff', { vertexColors: true, roughness: 0.58, det: [0.17, 15, 0.09] })), G = groupe(visage);
   const yeux = oeil(iris), my = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12 });
   [1, -1].forEach((k) => G.add(maille(yeux, my, { p: [OEIL[0], OEIL[1], OEIL[2] * k], r: [0, -k * 0.09, -0.03], ombre: false })));
   // Poils : cils, sourcils, chevelure, dans une matière plus rêche
   const K = [], arc = (pts, r, o) => pts.slice(1).forEach((p, i) => K.push(cap(pts[i], p, r[i], r[i + 1], poil, { k: 0.004, ...o })));
-  const cil = (z) => { const e = (z - 0.117) / 0.057, y = 0.0225 * Math.sqrt(Math.max(0, 1 - e * e)) - 0.006; return [OEIL[0] + Math.sqrt(Math.max(0, (BALLE + 0.0125) ** 2 - y * y - (z - OEIL[2]) ** 2)), y, z]; };
-  arc([0.066, 0.085, 0.108, 0.13, 0.15, 0.17].map(cil), [0.004, 0.0065, 0.0075, 0.0075, 0.007, 0.004]);
-  const av = 0.026 * f + 0.022 * N, ay = 0.02 * N; arc([[0.336 + av * 1.8, 0.078 + ay, 0.042], [0.337 + av * 1.8, 0.095 + ay, 0.09], [0.316 + av * 1.8, 0.102 + ay, 0.14], [0.268 + av * 1.8, 0.086 + ay, 0.195]], [0.012, 0.0165, 0.0145, 0.008]);
+  arc(CILS.map(cil), [0.004, 0.0065, 0.0075, 0.0075, 0.007, 0.004]);
+  const av = 0.026 * f + 0.022 * N, ay = 0.02 * N, sourcil = [[0.042, 0.082], [0.09, 0.098], [0.14, 0.103], [0.2, 0.084]];
+  const hautSourcil = (z) => { const i = z < sourcil[1][0] ? 0 : z < sourcil[2][0] ? 1 : 2, [a, b] = [sourcil[i], sourcil[i + 1]]; return ay + a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0]); };
+  G.add(pelage(visage, { n: 620, large: 0.0055, leve: 0.2, fou: 0.22, couleur: poil, racine: 0.7, pointe: 1.1,
+    long: (x, y, z) => { const w = Math.abs(z); return x > 0.18 && w > 0.036 && w < 0.205 && Math.abs(y - hautSourcil(w)) < 0.0105 - 0.005 * lisse(0.12, 0.2, w) ? 0.034 : 0; }, sens: (x, y, z) => [-0.3, 0.5 - 4 * Math.abs(z), Math.sign(z)] }));
   const meche = (q, n, det) => maille(sculpter(q, { n, motif: (c, x, y, z) => { const k = 0.75 + 0.6 * Math.abs(bruit(x * 26, y * 11, z * 26)); return c.map((v) => v * k); } }), mat('#fff', { vertexColors: true, roughness: 0.9, det }));
   const cote = meche(K, 64, [0.3, 14, 0.2]), autre = cote.clone(); autre.scale.z = -1; G.add(cote, autre);
   if (barbe) { const B = meche([

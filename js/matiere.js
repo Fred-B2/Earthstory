@@ -113,6 +113,15 @@ export function detailler(m, [force, finesse = 1.4, nuance = 0.35], bati = false
 // Herbe et feuilles : les deux faces reçoivent la même lumière.
 export const deuxFaces = (m) => greffer(m, 'faces', (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal *= faceDirection;'); });
 
+// Mèches de poil : chacune est découpée en quatre brins de longueurs inégales, effilés vers la pointe.
+// De loin, quand un brin devient plus fin qu'un pixel, la mèche redevient d'un seul tenant pour ne pas scintiller.
+export const brins = (m) => greffer(m, 'brins', (s) => {
+  s.vertexShader = 'attribute vec3 aBrin; varying vec3 vB;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = aBrin;');
+  s.fragmentShader = 'varying vec3 vB;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    { float q = (vB.x * .5 + .5) * 3.999, pas = fwidth(q), i = floor(q), g = fract(sin(i * 12.9898 + vB.z * 78.233) * 43758.5453), bord = abs(fract(q) - .5) * 2., v = vB.y / (.6 + .4 * g);
+      if (pas > .8) { if (abs(vB.x) > 1. - vB.y * vB.y) discard; } else { if (bord > 1. - v * v) discard; diffuseColor.rgb *= mix((.8 + .4 * g) * (1.08 - .3 * bord * bord), 1., smoothstep(.35, .8, pas)); } }`);
+});
+
 // Surface de l'eau : rides mouvantes.
 export const rider = (m, force = 0.35) => greffer(m, `rides${force}`, (s) => {
   s.uniforms.uGrain = GRAIN; s.uniforms.uT = TEMPS;

@@ -8,7 +8,7 @@ const X3 = new THREE.Vector3(1, 0, 0), Z3 = new THREE.Vector3(0, 0, 1), Q2 = new
 const V = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 // Le poil d'une peau de bête, sur un vêtement déjà articulé.
-const toison = (v, n) => pelage(v, { n, large: 0.005, leve: 0.35, fou: 0.5, racine: 0.6, pointe: 1.45, long: (x, y, z) => 0.036 * touffe(x, y, z), sens: () => [0, -1, 0], teinte: (c, x, y, z) => { const k = 1 + 0.5 * bruit(x * 11, y * 7, z * 11); return c.map((e) => e * k); } });
+const toison = (v, n) => pelage(v, { n: Math.round(n * 1.35), large: 0.0045, leve: 0.35, fou: 0.5, racine: 0.6, pointe: 1.45, long: (x, y, z) => 0.036 * touffe(x, y, z), sens: () => [0, -1, 0], teinte: (c, x, y, z) => { const k = 1 + 0.5 * bruit(x * 11, y * 7, z * 11); return c.map((e) => e * k); } });
 
 // Écart des bras pendant la sculpture : loin du corps, la peau des bras et du tronc ne se colle pas.
 const ECART = 0.85, CE = Math.cos(ECART), SE = Math.sin(ECART);
@@ -101,8 +101,8 @@ export function hominine({
   // Pelage : dense chez les plus anciens, puis de plus en plus rare.
   if (velu > 0.05 && !habit) {
     const dos = (x, y) => (x - hanche[0]) * dir[1] - (y - hanche[1]) * dir[0];
-    g.add(pelage(S.corps, { n: Math.round(6000 + 17000 * velu), large: 0.0003 + 0.0039 * velu, leve: 0.3, fou: 0.4, couleur: velu > 0.5 ? poil : '#' + new THREE.Color(poil).lerp(new THREE.Color(peau), 0.4).getHexString(), racine: 0.6, pointe: 1.75, courbe: 0.6,
-      long: (x, y, z, n) => { const d = dos(x, y), av = y > hanche[1] && Math.abs(z) < 0.09 * large && n[0] > 0.45 ? 0.45 : 1; return y < 0.05 ? 0 : (0.018 + 0.021 * velu) * av * touffe(x, y, z) * (Math.abs(z) > 0.13 * large ? 1.25 : 1) * (d < -0.04 ? 1.2 : 1); },
+    g.add(pelage(S.corps, { n: Math.round(6000 + 17000 * velu), large: 0.0004 + 0.0036 * velu, leve: 0.3, fou: 0.4, couleur: velu > 0.5 ? poil : '#' + new THREE.Color(poil).lerp(new THREE.Color(peau), 0.55).getHexString(), racine: 0.6, pointe: 1.75, courbe: 0.6,
+      long: (x, y, z, n) => { const d = dos(x, y), av = y > hanche[1] && Math.abs(z) < 0.09 * large && n[0] > 0.45 ? 0.45 : 1; return y < 0.05 ? 0 : (0.018 + 0.021 * velu) * av * touffe(x, y, z) * (Math.abs(z) > 0.13 * large ? 1.25 : 1) * (y > ep[1] + 0.05 ? 0.55 : 1) * (d < -0.04 ? 1.2 : 1); },
       sens: (x, y, z) => (Math.abs(z) > 0.125 * large && y > hanche[1] - 0.08 ? [-0.35, -CE, Math.sign(z) * SE] : [-0.25, -1, 0.12 * Math.sign(z)]),
       teinte: (c, x, y, z) => { const k = 1 + 0.35 * bruit(x * 9, y * 9, z * 9); return [c[0] * k * 1.05, c[1] * k, c[2] * k]; } }));
   }
@@ -116,7 +116,7 @@ export function hominine({
   if (habit) {
     const H = pose === 'accroupi'
       ? [ell([hanche[0] - 0.005, hanche[1] + 0.03, 0], [0.095, 0.09, 0.118 * large], habit), cap([hanche[0], hanche[1] + 0.06, 0], V(hanche, ep, 0.7), 0.092, 0.092, habit, { k: 0.05 }), ell(V(hanche, ep, 0.78), [0.098, 0.12, 0.138 * large], habit, { k: 0.05, rot: -penche }), cap([ep[0], ep[1] - 0.01, 0.1 * large], [ep[0], ep[1] - 0.12, 0.07], 0.058, 0.07, habit, { m: 1, k: 0.04 })]
-      : [cap([hanche[0], hanche[1] + 0.06, 0.012], [hanche[0] + 0.012, hanche[1] - 0.12, 0.055 * large], 0.095, 0.112, habit, { k: 0.03, m: 1 }), cap([hanche[0] + 0.02, hanche[1], 0.06 * large], [hanche[0] + 0.05, hanche[1] - 0.15, 0.064 * large], 0.08, 0.092, habit, { k: 0.03, m: 1 }), ell(V(hanche, ep, 0.5), [0.094, 0.14, 0.117 * large], habit, { k: 0.05 }), ell(V(hanche, ep, 0.76), [0.09, 0.095, 0.124 * large], habit, { k: 0.04 }), cap([ep[0] - 0.005, ep[1] - 0.02, 0.1 * large], [ep[0], ep[1] + 0.022, 0.03], 0.053, 0.05, habit, { k: 0.03 }), ell([ep[0] + 0.02, ep[1] + 0.055, -0.075], [0.2, 0.085, 0.085], habit, { creux: 1, k: 0.01 }), ell([hanche[0], hanche[1] - 0.235, 0], [0.3, 0.085, 0.3], habit, { creux: 1, k: 0.01 })];
+      : [cap([hanche[0], hanche[1] + 0.06, 0.012], [hanche[0] + 0.012, hanche[1] - 0.12, 0.055 * large], 0.095, 0.112, habit, { k: 0.03, m: 1 }), cap([hanche[0] + 0.02, hanche[1], 0.06 * large], [hanche[0] + 0.05, hanche[1] - 0.15, 0.064 * large], 0.08, 0.092, habit, { k: 0.03, m: 1 }), ell(V(hanche, ep, 0.5), [0.094, 0.14, 0.117 * large], habit, { k: 0.05 }), ell(V(hanche, ep, 0.76), [0.09, 0.095, 0.124 * large], habit, { k: 0.04 }), cap([ep[0] - 0.005, ep[1] - 0.02, 0.1 * large], [ep[0], ep[1] + 0.022, 0.03], 0.058, 0.052, habit, { k: 0.03 }), ell([ep[0] + 0.02, ep[1] + 0.055, -0.075], [0.2, 0.085, 0.085], habit, { creux: 1, k: 0.01 }), ell([hanche[0], hanche[1] - 0.235, 0], [0.3, 0.085, 0.3], habit, { creux: 1, k: 0.01 })];
     // Plis de la jupe, du bassin à l'ourlet.
     if (pose !== 'accroupi') for (let i = 0; i < 13; i++) { const a = i / 13 * 2 * Math.PI + 0.2 * Math.sin(i * 5), c = Math.cos(a), d = Math.sin(a) * large, r = 0.012 + 0.004 * Math.sin(i * 3); H.splice(-2, 0, cap([hanche[0] + c * 0.082, hanche[1] + 0.05, d * 0.094], [hanche[0] + 0.014 + c * 0.122, hanche[1] - 0.17, d * 0.158], r * 0.6, r * 1.5, habit, { k: 0.022 })); }
     const v = S.vetir(maille(sculpter(H, { n: 96, motif: (c, x, y, z) => { const k = 1 + 0.1 * bruit(x * 26, y * 26, z * 26); return c.map((v) => v * k); } }), mat('#fff', { vertexColors: true, roughness: 0.92, det: [0.4, 10, 0.14] })), 0.07, { cuisse: 0.05, bras: -0.05, avant: -0.2, tibia: -0.05 }); g.add(v); if (fourrure) g.add(toison(v, 15000));
