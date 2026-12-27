@@ -21,6 +21,7 @@ export const placer = (o, p) => { o.position.set(...p); return o; };
 const RT = new THREE.Color(), CHAUD = new THREE.Color('#ff6a1c');
 
 // Une petite planète qui roule sous les roues : le sol défile pour de vrai, sans fin.
+const PLAT = 0.6;
 export function planetoide(r, y, { sol = '#8a9a4c', sol2 = '#a8a558', route = '#c9a878', large = 0.42, decor }) {
   const g = new THREE.SphereGeometry(r, 120, 80), P = g.attributes.position, C = [], a = new THREE.Color(sol), b = new THREE.Color(sol2), c = new THREE.Color(route), k = new THREE.Color(), v = new V3();
   for (let i = 0; i < P.count; i++) {
@@ -32,6 +33,8 @@ export function planetoide(r, y, { sol = '#8a9a4c', sol2 = '#a8a558', route = '#
   const T = groupe(maille(g, mat('#fff', { vertexColors: true, roughness: 0.95, det: [0.9, 2.2, 0.25] }))); T.position.y = y;
   // Pose un objet debout sur la planète : angle le long de la route, écart sur le côté.
   T.sur = (o, angle, z, e = 0) => { const q = Math.sqrt(r * r - z * z); o.position.set(-Math.sin(angle) * q, Math.cos(angle) * q, z).multiplyScalar(1 - e); o.quaternion.setFromUnitVectors(new V3(0, 1, 0), o.position.clone().normalize()); T.add(o); return o; };
+  // Aplatie vers le bas, elle laisse la place au texte ; le sommet, où l'on roule, ne bouge pas.
+  T.assise = groupe(T); T.assise.position.y = (y + r) * (1 - PLAT); T.assise.scale.y = PLAT;
   T.defiler = (d) => { T.rotation.z = d / r; };
   const touffes = 190, m = mat('#fff', { side: THREE.DoubleSide, roughness: 0.9 }), haut = new V3(0, 1, 0), d = new V3();
   T.add(semis(feuille(0.16, 0.022, 0.4, 3, 5), m, touffes * 3, (o, i) => { if (i % 3 === 0) { const z = (alea() < 0.5 ? -1 : 1) * alea(large * 1.2, r * 0.86), f = alea(0, TAU), q = Math.sqrt(r * r - z * z); d.set(Math.sin(f) * q, Math.cos(f) * q, z); } o.position.copy(d); o.quaternion.setFromUnitVectors(haut, d.clone().normalize()); o.rotateY(i * 2.1); o.rotateX(0.35); o.scale.setScalar(alea(0.6, 1.2)); return [sol, sol2, '#7a8a40'][i % 3]; }, { ombre: false }));
@@ -108,8 +111,8 @@ function boeuf(c = '#a8764a', clair = '#d8b98c') {
 S.roue = () => {
   const G = groupe(), y = -2.15, r = 2.0, palme = mat('#6f8f3c', { side: THREE.DoubleSide, roughness: 0.8 }), T = planetoide(r, y, { sol: '#b8a860', sol2: '#a08c4c', route: '#cfa878', large: 0.5, decor: (q) => {
     [0.5, 2.0, 3.4, 4.9].forEach((a, i) => { const m = bati(), h = [0.34, 0.42, 0.3, 0.38][i]; m.boite([0.44, h, 0.4], [0, 0, 0], '#d8b488').boite([0.48, 0.04, 0.44], [0, h, 0], '#c49a6c').boite([0.12, 0.2, 0.02], [0, 0, 0.205], '#5a3a26').boite([0.26, h * 0.7, 0.3], [0.34, 0, -0.04], '#cfa678'); q.sur(m.fini({ roughness: 1 }), a, -1.05, 0.02); });
-    for (let i = 0; i < 9; i++) { const m = bati(), H = alea(0.75, 1.1), a = i * 0.7 + 0.2; m.cyl(0.045, 0.03, H, [0, 0, 0], '#8a6a48', { n: 8 }); const pal = groupe(m.fini()); for (let j = 0; j < 9; j++) { const f = maille(feuille(0.42, 0.055, 0.9, 4, 8), palme, { p: [0, H, 0] }); f.rotation.set(1.05 + 0.25 * (j % 2), j / 9 * TAU, 0, 'YXZ'); pal.add(f); } q.sur(pal, a, i % 3 === 0 ? 1.15 : -0.85 - 0.3 * (i % 2), 0.01); }
-  } }); G.add(T);
+    for (let i = 0; i < 9; i++) { const m = bati(), H = alea(0.5, 0.72), a = i * 0.7 + 0.2; m.cyl(0.045, 0.03, H, [0, 0, 0], '#8a6a48', { n: 8 }); const pal = groupe(m.fini()); for (let j = 0; j < 9; j++) { const f = maille(feuille(0.42, 0.055, 0.9, 4, 8), palme, { p: [0, H, 0] }); f.rotation.set(1.05 + 0.25 * (j % 2), j / 9 * TAU, 0, 'YXZ'); pal.add(f); } q.sur(pal, a, i % 3 === 0 ? 1.15 : -0.85 - 0.3 * (i % 2), 0.01); }
+  } }); G.add(T.assise);
   // Le chariot à roues pleines : trois planches tenues par deux traverses.
   const C = groupe(), b = bati(), R = 0.3, top = y + r;
   b.boite([1.0, 0.06, 0.56], [0, R + 0.05, 0], '#8a5e38'); [0.26, -0.26].forEach((z) => b.boite([1.0, 0.24, 0.035], [0, R + 0.11, z], '#a06c40')); b.boite([0.035, 0.34, 0.52], [-0.49, R + 0.11, 0], '#a06c40').boite([0.035, 0.2, 0.52], [0.49, R + 0.11, 0], '#a06c40'); [-0.3, 0.3].forEach((x) => b.barre([x, R, -0.42], [x, R, 0.42], 0.03, '#5a3a22'));
@@ -118,7 +121,7 @@ S.roue = () => {
   const roues = [[-0.3, 0.37], [-0.3, -0.37], [0.3, 0.37], [0.3, -0.37]].map(([x, z]) => { const w = bati(), e = 0.032; [-1, 0, 1].forEach((k) => { const q = new THREE.Shape(), a = k ? 0.105 : -0.1, d = k ? R : 0.1; const pt = []; for (let i = 0; i <= 14; i++) { const v = a + (d - a) * i / 14; pt.push([v, Math.sqrt(Math.max(0, R * R - v * v))]); } for (let i = 14; i >= 0; i--) { const v = a + (d - a) * i / 14; pt.push([v, -Math.sqrt(Math.max(0, R * R - v * v))]); } pt.forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](p[0] * (k < 0 ? -1 : 1), p[1])); w.geo(new THREE.ExtrudeGeometry(q, { depth: e * 2, bevelEnabled: false }).translate(0, 0, -e), ['#a87848', '#94663a', '#b08250'][k + 1], [0, 0, 0], undefined, undefined, false, 'bois'); }); [0.14, -0.14].forEach((v) => [1, -1].forEach((q) => w.boite([0.46, 0.045, 0.02], [0, v - 0.022, q * 0.04], '#6a4428'))); w.geo(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 16).rotateX(Math.PI / 2), '#5a3a22'); const m = w.fini(); m.position.set(x, R, z); C.add(m); return m; });
   const O = [0.27, -0.27].map((z, i) => { const o = boeuf(['#a8764a', '#8a5c3c'][i]); o.scale.setScalar(0.66); o.position.set(1.28, -0.1, z); C.add(o); return o; });
   C.position.set(-0.55, top - 0.02, 0); G.add(C); const po = points(60, () => ({ p: [-0.85 + alea(-0.3, 0.3), top + 0.03, alea(-0.4, 0.4)], c: '#e0c8a0', s: alea(1.2, 2.6) }), 'float k = fract(aG + uT*.5); p.x -= k*.9; p.y += k*.22; al = .16*sin(3.14*k);', { additif: false }); G.add(po);
-  return { g: G, R: 2.35, cy: -0.95, tangage: 0.13, lacet: 0.32, jour: JOUR, maj: (t) => { const d = t * 0.42; T.defiler(d); roues.forEach((m) => { m.rotation.z = -d / R; }); O.forEach((o, i) => { o.pas(d + i * 0.2, t + i * 3); }); C.position.y = top - 0.02 + 0.006 * Math.sin(d * 21) + 0.004 * Math.sin(d * 33); corps.rotation.z = 0.006 * Math.sin(d * 17); po.userData.maj(t); } };
+  return { g: G, R: 2.25, cy: -0.95, tangage: 0.13, lacet: 0.32, jour: JOUR, maj: (t) => { const d = t * 0.42; T.defiler(d); roues.forEach((m) => { m.rotation.z = -d / R; }); O.forEach((o, i) => { o.pas(d + i * 0.2, t + i * 3); }); C.position.y = top - 0.02 + 0.006 * Math.sin(d * 21) + 0.004 * Math.sin(d * 33); corps.rotation.z = 0.006 * Math.sin(d * 17); po.userData.maj(t); } };
 };
 
 S.ecriture = () => {
