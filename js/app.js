@@ -11,6 +11,8 @@ import './belgique.js';
 import './france.js';
 import './inventions.js';
 import './inventions-modernes.js';
+import './inventions-anciennes.js';
+import './inventions-electriques.js';
 import './portrait.js';
 
 const $ = (id) => document.getElementById(id);

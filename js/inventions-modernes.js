@@ -8,10 +8,10 @@ import { boucle, nommer, placer, planetoide, CLAIR } from './inventions.js';
 const V3 = THREE.Vector3;
 const JOUR = { c: '#fff4dc', f: 3.4, ciel: '#ffffff', sol: '#a09070', a: 1.7, pos: [3.5, 5, 4] };
 const SOIR = { c: '#dfe4ff', f: 1.9, ciel: '#9aa8d8', sol: '#3a3444', a: 1.5, pos: [2.5, 5, 4.5] };
-const verre = (o = {}) => new THREE.MeshPhysicalMaterial({ color: '#e4f4fa', transparent: true, opacity: 0.2, roughness: 0.04, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false, ...o });
-const courbe = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p)), false, 'centripetal');
+export const verre = (o = {}) => new THREE.MeshPhysicalMaterial({ color: '#e4f4fa', transparent: true, opacity: 0.2, roughness: 0.04, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false, ...o });
+export const courbe = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p)), false, 'centripetal');
 // De petites perles de lumière qui courent le long d'un fil.
-function perles(c, n, r, coul) {
+export function perles(c, n, r, coul) {
   const m = semis(sph(r, 10, 8), new THREE.MeshBasicMaterial({ color: coul }), n, () => {}, { ombre: false }), p = new V3(), T = Array.from({ length: 121 }, (_, i) => c.getPointAt(i / 120));
   m.receiveShadow = false; m.courir = (t, k = 1) => m.placer((o, i) => { const u = (((i / n + t) % 1) + 1) % 1, a = Math.min(119, Math.floor(u * 120)); p.copy(T[a]).lerp(T[a + 1], u * 120 - a); o.position.copy(p); o.scale.setScalar(Math.max(1e-4, k * lisse(0, 0.04, u) * (1 - lisse(0.96, 1, u)))); }); return m;
 }
