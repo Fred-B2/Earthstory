@@ -6,7 +6,7 @@ Cinq lignes du temps en 3D, en français, qui s'ouvrent dans le navigateur (tél
 | --- | --- |
 | Univers | 34 étapes : l'Univers, la Terre et la Lune, la vie, les cinq extinctions de masse, l'évolution humaine |
 | Continents | 12 étapes sur un globe à tourner dans tous les sens, où les plaques glissent d'une époque à l'autre, depuis 900 millions d'années |
-| Inventions | 24 étapes, de la pierre taillée à l'intelligence artificielle ; chaque scène montre comment l'invention fonctionne |
+| Inventions | 42 étapes, de la pierre taillée à l'intelligence artificielle ; chaque scène montre comment l'invention fonctionne |
 | Belgique, Histoire | 16 étapes, des Néandertaliens de Spy à l'État fédéral |
 | Belgique, Royauté | Les 7 rois des Belges depuis 1831 |
 | France, Histoire | 18 étapes, de la grotte Chauvet à la réouverture de Notre-Dame |
@@ -38,7 +38,7 @@ Dans le dépôt : **Settings → Pages → Deploy from a branch**, choisir `main
 | `js/onglets.js` | La liste des onglets |
 | `js/etapes.js`, `js/etapes-*.js` | Les dates, les textes, les couleurs et les sources de chaque onglet |
 | `js/scenes.js`, `js/belgique.js`, `js/france.js` | Les scènes 3D, une fonction par scène |
-| `js/inventions.js`, `js/inventions-modernes.js` | Les scènes des inventions |
+| `js/inventions.js`, `js/inventions-anciennes.js`, `js/inventions-modernes.js`, `js/inventions-electriques.js` | Les scènes des inventions |
 | `js/regnes.js`, `js/rois-belgique.js`, `js/rois-france.js`, `js/presidents-france.js` | Les règnes et les mandats : dates, durées et textes |
 | `js/portrait.js`, `js/portraits.js` | Le cadre doré en 3D ; l'auteur, la licence et la page d'origine de chaque portrait |
 | `js/matiere.js` | Le grain des matières : pierre, brique, tuile, bois, feuillage, eau, fumée |

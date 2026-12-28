@@ -21,7 +21,7 @@ export const placer = (o, p) => { o.position.set(...p); return o; };
 const RT = new THREE.Color(), CHAUD = new THREE.Color('#ff6a1c');
 
 // Une petite planète qui roule sous les roues : le sol défile pour de vrai, sans fin.
-const PLAT = 0.6;
+export const PLAT = 0.6;
 export function planetoide(r, y, { sol = '#8a9a4c', sol2 = '#a8a558', route = '#c9a878', large = 0.42, decor }) {
   const g = new THREE.SphereGeometry(r, 120, 80), P = g.attributes.position, C = [], a = new THREE.Color(sol), b = new THREE.Color(sol2), c = new THREE.Color(route), k = new THREE.Color(), v = new V3();
   for (let i = 0; i < P.count; i++) {
